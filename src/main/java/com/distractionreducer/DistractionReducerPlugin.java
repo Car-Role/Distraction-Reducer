@@ -13,6 +13,7 @@ import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
@@ -84,22 +85,32 @@ public class DistractionReducerPlugin extends Plugin {
     // Screenshot hide: temporarily suppress overlay for clean automatic screenshots
     private int screenshotHideTicks = 0;
 
+    // HUMAN_PICKUPTABLE (832) is shared by stalls, STASH units, tables, etc.
+    // Only treat it as thieving when the last clicked option was a steal.
+    private boolean lastClickWasSteal = false;
+
     private static final int WALKING_POSE = 1205;
     private static final int RUNNING_POSE = 1210;
     private static final Set<Integer> TURNING_POSES = Set.of(1206, 1208);
 
     // TOA Region IDs
-    private static final int TOA_LOBBY = 14160;
     private static final Set<Integer> TOA_REGIONS = Set.of(
-            14162, // Croc
-            14164, // Scarab
-            14166, // Het
-            14168, // Baba
-            14170, // Zebak
-            14172, // Kephri
-            14160, // Lobby
-            14674  // Wardens
+            14160, // Nexus
+            15698, // Crondis
+            15700, // Zebak
+            14162, // Scabaras
+            14164, // Kephri
+            15186, // Apmeken
+            15188, // Ba-Ba
+            14674, // Het
+            14676, // Akkha
+            15184, // Wardens P1/P2
+            15696, // Wardens P3
+            14672  // Tomb
     );
+
+    // Theatre of Blood varbit: 0 = no party, 1 = in party, 2 = inside, 3 = spectating
+    private static final int TOB_STATE_INSIDE = 2;
 
     // Duke Sucellus Region ID
     private static final int DUKE_SUCELLUS_REGION = 12132;
@@ -192,7 +203,11 @@ public class DistractionReducerPlugin extends Plugin {
             AnimationID.FISHING_POLE_CAST, AnimationID.FISHING_PEARL_ROD, AnimationID.FISHING_PEARL_FLY_ROD,
             AnimationID.FISHING_PEARL_BARBARIAN_ROD, AnimationID.FISHING_PEARL_ROD_2,
             AnimationID.FISHING_PEARL_FLY_ROD_2, AnimationID.FISHING_PEARL_BARBARIAN_ROD_2,
-            AnimationID.FISHING_TRAILBLAZER_HARPOON, AnimationID.FISHING_PEARL_OILY_ROD
+            AnimationID.FISHING_TRAILBLAZER_HARPOON, AnimationID.FISHING_PEARL_OILY_ROD,
+            net.runelite.api.gameval.AnimationID.HUMAN_HARPOON_TRAILBLAZER_NO_INFERNAL, // 88 - Dragon harpoon (or)
+            net.runelite.api.gameval.AnimationID.HUMAN_HARPOON_TRAILBLAZER,
+            net.runelite.api.gameval.AnimationID.HUMAN_HARPOON_TRAILBLAZER_RELOADED,
+            net.runelite.api.gameval.AnimationID.HUMAN_HARPOON_TRAILBLAZER_RELOADED_NO_INFERNAL // Dragon harpoon (or), Trailblazer Reloaded
     );
 
     private static final Set<Integer> COOKING_ANIMATION_IDS = Set.of(
@@ -247,7 +262,17 @@ public class DistractionReducerPlugin extends Plugin {
             AnimationID.MINING_MOTHERLODE_CRYSTAL, AnimationID.MINING_MOTHERLODE_TRAILBLAZER, AnimationID.MINING_MOTHERLODE_DRAGON_OR_TRAILBLAZER,
             6747, 6748, 6749, 6108, 6751, 6750, 6746, 8314, 7140, 643, 8349, 4483, 7284, 8350,
             8888, // MINING_CRASHEDSTAR_DRAGON_OR_TRAILBLAZER
-            7201
+            7201,
+            // Trailblazer Reloaded pickaxes (rocks, walls, shooting stars)
+            net.runelite.api.gameval.AnimationID.HUMAN_MINING_TRAILBLAZER_PICKAXE,
+            net.runelite.api.gameval.AnimationID.HUMAN_MINING_TRAILBLAZER_PICKAXE_WALL,
+            net.runelite.api.gameval.AnimationID.HUMAN_MINING_TRAILBLAZER_PICKAXE_NOREACHFORWARD,
+            net.runelite.api.gameval.AnimationID.HUMAN_MINING_TRAILBLAZER_RELOADED_PICKAXE,
+            net.runelite.api.gameval.AnimationID.HUMAN_MINING_TRAILBLAZER_RELOADED_PICKAXE_WALL,
+            net.runelite.api.gameval.AnimationID.HUMAN_MINING_TRAILBLAZER_RELOADED_PICKAXE_NOREACHFORWARD,
+            net.runelite.api.gameval.AnimationID.HUMAN_MINING_TRAILBLAZER_RELOADED_PICKAXE_NO_INFERNAL,
+            net.runelite.api.gameval.AnimationID.HUMAN_MINING_TRAILBLAZER_RELOADED_PICKAXE_NO_INFERNAL_WALL,
+            net.runelite.api.gameval.AnimationID.HUMAN_MINING_TRAILBLAZER_RELOADED_PICKAXE_NO_INFERNAL_NOREACHFORWARD
     );
 
     // Forester's campfire animations for all log types
@@ -291,9 +316,9 @@ public class DistractionReducerPlugin extends Plugin {
 
     private static final Set<Integer> THIEVING_ANIMATION_IDS = Set.of(
             881,  // Pickpocketing NPCs
-            832,  // Stealing from stalls
             AnimationID.THIEVING_VARLAMORE_STEALING_VALUABLES // 11075 - Varlamore house stealing
     );
+    private static final int STALL_THIEVING_ANIMATION_ID = net.runelite.api.gameval.AnimationID.HUMAN_PICKUPTABLE; // 832
 
     @Provides
     DistractionReducerConfig provideConfig(ConfigManager configManager) {
@@ -335,6 +360,15 @@ public class DistractionReducerPlugin extends Plugin {
             message.contains("you've reached the highest possible level")) {
             screenshotHideTicks = 3;
         }
+    }
+
+    @Subscribe
+    public void onMenuOptionClicked(MenuOptionClicked event) {
+        lastClickWasSteal = isStealOption(event.getMenuOption());
+    }
+
+    static boolean isStealOption(String option) {
+        return option != null && option.toLowerCase().startsWith("steal");
     }
 
     @Subscribe
@@ -549,6 +583,11 @@ public class DistractionReducerPlugin extends Plugin {
             return false;
         }
 
+        // Failsafe for Theatre of Blood
+        if (client.getVarbitValue(Varbits.THEATRE_OF_BLOOD) >= TOB_STATE_INSIDE) {
+            return false;
+        }
+
 
         // Failsafe for various regions
         WorldPoint playerLocation = player.getWorldLocation();
@@ -569,8 +608,8 @@ public class DistractionReducerPlugin extends Plugin {
             WorldPoint instancePoint = WorldPoint.fromLocalInstance(client, player.getLocalLocation());
             if (instancePoint != null) {
                 int regionID = instancePoint.getRegionID();
-                // TOA puzzle rooms
-                if (TOA_REGIONS.contains(regionID) && !isInToaBank()) {
+                // TOA rooms
+                if (TOA_REGIONS.contains(regionID)) {
                     return false;
                 }
                 // Duke Sucellus instanced area
@@ -588,17 +627,13 @@ public class DistractionReducerPlugin extends Plugin {
                 (CRAFTING_ANIMATION_IDS.contains(animation) && config.crafting()) ||
                 (FLETCHING_ANIMATION_IDS.contains(animation) && config.fletching()) ||
                 (FIREMAKING_ANIMATION_IDS.contains(animation) && config.firemaking()) ||
-                (THIEVING_ANIMATION_IDS.contains(animation) && config.thieving()) ||
+                ((THIEVING_ANIMATION_IDS.contains(animation) ||
+                        (animation == STALL_THIEVING_ANIMATION_ID && lastClickWasSteal)) && config.thieving()) ||
                 (SAILING_SALVAGING_ANIMATION_IDS.contains(animation) && config.sailing()) ||
                 (SAILING_SORTING_ANIMATION_IDS.contains(animation) && config.sailingSorting()) ||
                 (isSmithing(animation) && config.smithing()) ||
                 (isMagic(animation) && config.magic()) ||
                 (isHuntingManiacalMonkeys() && config.hunterManiacalMonkeys());
-    }
-
-    private boolean isInToaBank() {
-        return client.getLocalPlayer().getWorldLocation().getRegionID() == TOA_LOBBY &&
-                client.getVarbitValue(Varbits.TOA_RAID_LEVEL) > 0; // Check if in an active raid
     }
 
     //region POH Logic
