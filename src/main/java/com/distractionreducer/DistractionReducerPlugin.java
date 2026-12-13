@@ -188,7 +188,8 @@ public class DistractionReducerPlugin extends Plugin {
             AnimationID.WOODCUTTING_2H_CRYSTAL, AnimationID.WOODCUTTING_2H_CRYSTAL_INACTIVE, AnimationID.WOODCUTTING_2H_3A,
             net.runelite.api.gameval.AnimationID.HUMAN_WOODCUTTING_TRAILBLAZER_AXE,
             net.runelite.api.gameval.AnimationID.HUMAN_WOODCUTTING_TRAILBLAZER_RELOADED_AXE,
-            net.runelite.api.gameval.AnimationID.HUMAN_WOODCUTTING_TRAILBLAZER_RELOADED_AXE_NO_INFERNAL
+            net.runelite.api.gameval.AnimationID.HUMAN_WOODCUTTING_TRAILBLAZER_RELOADED_AXE_NO_INFERNAL,
+            net.runelite.api.gameval.AnimationID.HUMAN_PICKUPTABLE_WALKMERGE_NOHELD // Sap Collection
     );
 
     private static final Set<Integer> SMITHING_ANIMATION_IDS = Set.of(
