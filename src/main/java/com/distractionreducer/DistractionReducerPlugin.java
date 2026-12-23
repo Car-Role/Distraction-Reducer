@@ -9,19 +9,22 @@ import net.runelite.api.coords.WorldArea;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.ChatMessageType;
-import net.runelite.api.events.ScriptPostFired;
+import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.WidgetLoaded;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.events.ConfigChanged;
+import java.util.List;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.regex.Pattern;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.input.KeyManager;
 import net.runelite.client.util.HotkeyListener;
@@ -30,7 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 @PluginDescriptor(
         name = "Distraction Reducer",
         description = "Blacks out the screen while skilling to reduce distractions",
-        tags = { "woodcutting", "fishing", "mining", "cooking", "herblore", "crafting", "fletching", "smithing", "magic", "sailing", "salvaging", "hunter", "skilling", "overlay" }
+        tags = { "woodcutting", "fishing", "mining", "cooking", "herblore", "crafting", "fletching", "smithing", "magic", "sailing", "salvaging", "hunter", "prayer", "skilling", "overlay" }
 )
 @Slf4j
 public class DistractionReducerPlugin extends Plugin {
@@ -84,6 +87,19 @@ public class DistractionReducerPlugin extends Plugin {
 
     // Screenshot hide: temporarily suppress overlay for clean automatic screenshots
     private int screenshotHideTicks = 0;
+    private boolean notificationStarted = false;
+    private boolean objectboxLoaded = false;
+
+    // The same events that make RuneLite's Screenshot plugin take a picture
+    private static final List<String> SCREENSHOT_MESSAGES = List.of(
+            "Congratulations, you've just advanced your",
+            "Congratulations, you've reached the highest possible", // Level 99
+            "New item added to your collection log:",
+            "You have a funny feeling like you're being followed", // Pets
+            "You feel something weird sneaking into your backpack",
+            "You have a funny feeling like you would have been followed"
+    );
+    private static final Pattern LEVEL_UP_TEXT = Pattern.compile("Your [a-zA-Z]+ (?:level is|are)? ?now \\d+\\.");
 
     // HUMAN_PICKUPTABLE (832) is shared by stalls, STASH units, tables, etc.
     // Only treat it as thieving when the last clicked option was a steal.
@@ -236,7 +252,9 @@ public class DistractionReducerPlugin extends Plugin {
             885,  // Red topaz
             AnimationID.GEM_CUTTING_AMETHYST, // 6295 - Amethyst (dart tips, arrowtips, bolt tips, javelin heads)
             7531, // Battlestaff crafting
-            7202  // Zeah: Chiseling dark essence blocks into fragments
+            7202, // Zeah: Chiseling dark essence blocks into fragments
+            net.runelite.api.gameval.AnimationID.HUMAN_GOLEM_CHISEL, // Shaping a golem
+            net.runelite.api.gameval.AnimationID.HUMAN_GOLEM_CHISEL_END
     );
 
     private static final Set<Integer> FLETCHING_ANIMATION_IDS = Set.of(
@@ -321,6 +339,9 @@ public class DistractionReducerPlugin extends Plugin {
     );
     private static final int STALL_THIEVING_ANIMATION_ID = net.runelite.api.gameval.AnimationID.HUMAN_PICKUPTABLE; // 832
 
+    // Offering bones at an altar, for example the gilded altar in a POH
+    private static final int BONE_OFFERING_ANIMATION_ID = net.runelite.api.gameval.AnimationID.HUMAN_BONE_SACRIFICE; // 3705
+
     @Provides
     DistractionReducerConfig provideConfig(ConfigManager configManager) {
         return configManager.getConfig(DistractionReducerConfig.class);
@@ -354,13 +375,25 @@ public class DistractionReducerPlugin extends Plugin {
 
     @Subscribe
     public void onChatMessage(ChatMessage event) {
-        if (!config.hideOverlayForScreenshots()) return;
-        if (event.getType() != ChatMessageType.GAMEMESSAGE) return;
-        String message = event.getMessage();
-        if (message.contains("Congratulations, you've just advanced your") ||
-            message.contains("you've reached the highest possible level")) {
-            screenshotHideTicks = 3;
+        if (event.getType() != ChatMessageType.GAMEMESSAGE && event.getType() != ChatMessageType.SPAM) return;
+        if (isScreenshotMessage(event.getMessage())) {
+            hideForScreenshot();
         }
+    }
+
+    static boolean isScreenshotMessage(String message) {
+        return message != null && SCREENSHOT_MESSAGES.stream().anyMatch(message::contains);
+    }
+
+    static boolean isLevelUpText(String text) {
+        return text != null && LEVEL_UP_TEXT.matcher(text).find();
+    }
+
+    private void hideForScreenshot() {
+        if (!config.hideOverlayForScreenshots()) return;
+        screenshotHideTicks = 3;
+        // RuneLite captures the next frame, which can be drawn before the next game tick
+        distractionReducerOverlay.setRenderOverlay(false);
     }
 
     @Subscribe
@@ -373,10 +406,26 @@ public class DistractionReducerPlugin extends Plugin {
     }
 
     @Subscribe
-    public void onScriptPostFired(ScriptPostFired event) {
-        if (!config.hideOverlayForScreenshots()) return;
-        if (event.getScriptId() == ScriptID.COLLECTION_DRAW_LIST) {
-            screenshotHideTicks = 3;
+    public void onScriptPreFired(ScriptPreFired event) {
+        if (event.getScriptId() == ScriptID.NOTIFICATION_START) {
+            notificationStarted = true;
+        } else if (event.getScriptId() == ScriptID.NOTIFICATION_DELAY && notificationStarted) {
+            // The delay script runs repeatedly while the pop-up is open, only react to the first one
+            notificationStarted = false;
+            String title = client.getVarcStrValue(net.runelite.api.gameval.VarClientID.NOTIFICATION_TITLE);
+            if ("Collection log".equalsIgnoreCase(title)) {
+                hideForScreenshot();
+            }
+        }
+    }
+
+    @Subscribe
+    public void onWidgetLoaded(WidgetLoaded event) {
+        if (event.getGroupId() == net.runelite.api.gameval.InterfaceID.LEVELUP_DISPLAY) {
+            hideForScreenshot();
+        } else if (event.getGroupId() == net.runelite.api.gameval.InterfaceID.OBJECTBOX) {
+            // Some level ups use this general message box. Its text is set after it loads, so read it next tick.
+            objectboxLoaded = true;
         }
     }
 
@@ -396,6 +445,19 @@ public class DistractionReducerPlugin extends Plugin {
         boolean currentlyCombating = isCombatingTargetMonster();
         boolean isMoving = isPlayerMoving(player);
         boolean shouldExitForInterface = shouldExitForInterface();
+
+        if (objectboxLoaded) {
+            objectboxLoaded = false;
+            Widget objectboxText = client.getWidget(net.runelite.api.gameval.InterfaceID.Objectbox.TEXT);
+            if (objectboxText != null && isLevelUpText(objectboxText.getText())) {
+                hideForScreenshot();
+            }
+        }
+
+        // Decrement screenshot hide timer
+        if (screenshotHideTicks > 0) {
+            screenshotHideTicks--;
+        }
 
         // Immediately clear overlay if moving or interface conditions are met
         if (isMoving || shouldExitForInterface) {
@@ -417,11 +479,6 @@ public class DistractionReducerPlugin extends Plugin {
         // Decrement interface exit cooldown
         if (interfaceExitCooldownTicks > 0) {
             interfaceExitCooldownTicks--;
-        }
-
-        // Decrement screenshot hide timer
-        if (screenshotHideTicks > 0) {
-            screenshotHideTicks--;
         }
 
         // Handle skilling logic
@@ -597,6 +654,12 @@ public class DistractionReducerPlugin extends Plugin {
         // Check for Duke Sucellus (non-instanced)
         if (playerLocation != null && playerLocation.getRegionID() == DUKE_SUCELLUS_REGION) {
             return false;
+        }
+
+        // Offering bones mostly happens inside a POH, so allow it before the POH check below.
+        // Never dim the screen at the Wilderness chaos altar, other players can attack there.
+        if (animation == BONE_OFFERING_ANIMATION_ID) {
+            return config.boneOffering() && !isInWilderness();
         }
 
         // Check for POH (Player-Owned House) - disable overlay if not enabled in config
@@ -892,7 +955,20 @@ public class DistractionReducerPlugin extends Plugin {
             }
         }
 
+        // Check active prayer override
+        if (config.requireActivePrayer() && !isAnyPrayerActive()) {
+            log.debug("Active prayer override: no prayer is active");
+            return true;
+        }
+
         return false;
+    }
+
+    private boolean isAnyPrayerActive() {
+        // Each varp is a bitmask of active prayers, the same three that RuneLite's party sync reads
+        return client.getVarpValue(net.runelite.api.gameval.VarPlayerID.PRAYER0) != 0 ||
+                client.getVarpValue(net.runelite.api.gameval.VarPlayerID.PRAYER_ALLACTIVE_ALTERNATE_0) != 0 ||
+                client.getVarpValue(net.runelite.api.gameval.VarPlayerID.PRAYER_RUINOUS_0) != 0;
     }
 
     private boolean shouldExitForInterface() {

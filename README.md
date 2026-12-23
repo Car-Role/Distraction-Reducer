@@ -17,7 +17,7 @@ https://github.com/user-attachments/assets/3c1d7267-9103-41e2-9f6a-79cfa498e330
   - Mining
   - Cooking
   - Herblore
-  - Crafting (including amethyst products)
+  - Crafting (including amethyst products and golems)
   - Fletching
   - Smithing
   - Firemaking (Forester's Campfire, all log types)
@@ -25,9 +25,12 @@ https://github.com/user-attachments/assets/3c1d7267-9103-41e2-9f6a-79cfa498e330
   - Sailing (Salvaging and Sorting)
   - Hunter (Maniacal Monkeys)
   - Thieving (pickpocketing, stalls, Varlamore houses)
+  - Prayer (offering bones at an altar, including in your house)
 - Customizable overlay color and opacity
 - Customizable restore delay
 - Configurable activation delay to filter out short one-off animations (Experimental)
+- Hides itself for automatic screenshots (level ups, new collection log items, pets)
+- Optional combat setting to turn the blackout off while no prayer is active
 - Quick-toggle hotkey to temporarily disable the overlay
 - Individual toggles for each supported skill
 - Automatic detection of skilling activities

@@ -5,6 +5,7 @@ import java.util.Set;
 import net.runelite.api.gameval.AnimationID;
 import org.junit.Test;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class OpenIssueRegressionTest
@@ -43,5 +44,39 @@ public class OpenIssueRegressionTest
         assertTrue("Crondis", toa.contains(15698));
         assertTrue("Akkha", toa.contains(14676));
         assertTrue("Wardens P3", toa.contains(15696));
+    }
+
+    @Test
+    public void shapingGolemsTriggersCrafting() throws Exception
+    {
+        Set<Integer> crafting = set("CRAFTING_ANIMATION_IDS");
+        assertTrue(crafting.contains(AnimationID.HUMAN_GOLEM_CHISEL));
+        assertTrue(crafting.contains(AnimationID.HUMAN_GOLEM_CHISEL_END));
+    }
+
+    @Test
+    public void collectingBloodwoodSapTriggersWoodcutting() throws Exception
+    {
+        assertTrue(set("WOODCUTTING_ANIMATION_IDS").contains(AnimationID.HUMAN_PICKUPTABLE_WALKMERGE_NOHELD));
+    }
+
+    @Test
+    public void screenshotMessagesHideTheOverlay()
+    {
+        assertTrue(DistractionReducerPlugin.isScreenshotMessage("Congratulations, you've just advanced your Fishing level. You are now level 50."));
+        assertTrue(DistractionReducerPlugin.isScreenshotMessage("Congratulations, you've reached the highest possible Fishing level of 99."));
+        assertTrue(DistractionReducerPlugin.isScreenshotMessage("New item added to your collection log: <col=ef1020>Heron</col>"));
+        assertTrue(DistractionReducerPlugin.isScreenshotMessage("<col=ef1020>You have a funny feeling like you're being followed.</col>"));
+        assertFalse(DistractionReducerPlugin.isScreenshotMessage("You catch a shark."));
+        assertFalse(DistractionReducerPlugin.isScreenshotMessage(null));
+    }
+
+    @Test
+    public void onlyLevelUpBoxesCountAsLevelUps()
+    {
+        assertTrue(DistractionReducerPlugin.isLevelUpText("Congratulations, you just advanced a Hunter level.<br>Your Hunter level is now 50."));
+        assertTrue(DistractionReducerPlugin.isLevelUpText("Your Hitpoints are now 99."));
+        assertFalse(DistractionReducerPlugin.isLevelUpText("You can't carry any more logs."));
+        assertFalse(DistractionReducerPlugin.isLevelUpText(null));
     }
 }

@@ -179,6 +179,16 @@ public interface DistractionReducerConfig extends Config {
         return true;
     }
 
+    @ConfigItem(
+            keyName = "boneOffering",
+            name = "Prayer (Bones on Altar)",
+            description = "Display overlay while offering bones at an altar, including inside a Player-Owned House. Never activates in the Wilderness",
+            section = skillingToggles
+    )
+    default boolean boneOffering() {
+        return true;
+    }
+
     @Alpha
     @ConfigItem(
             keyName = "overlayColor",
@@ -283,7 +293,7 @@ public interface DistractionReducerConfig extends Config {
     @ConfigItem(
             keyName = "hideOverlayForScreenshots",
             name = "Hide overlay in screenshots",
-            description = "Temporarily hide the overlay when notable events occur (level ups, collection log, etc.) so automatic screenshots are clean",
+            description = "Temporarily hide the overlay when notable events occur (level ups, new collection log items, pets) so automatic screenshots are clean",
             section = miscellaneous
     )
     default boolean hideOverlayForScreenshots() {
@@ -400,11 +410,22 @@ public interface DistractionReducerConfig extends Config {
     }
 
     @ConfigItem(
+            keyName = "requireActivePrayer",
+            name = "Require Active Prayer",
+            description = "Disable blackout while no prayer is active, for example when your prayer ran out and you restored points without turning it back on",
+            section = combatIntegration,
+            position = 54
+    )
+    default boolean requireActivePrayer() {
+        return false;
+    }
+
+    @ConfigItem(
             keyName = "enableWildernessOverride",
             name = "Enable in Wilderness",
             description = "Allow combat blackout to work in the Wilderness",
             section = combatIntegration,
-            position = 54
+            position = 55
     )
     default boolean enableWildernessOverride() {
         return false;
