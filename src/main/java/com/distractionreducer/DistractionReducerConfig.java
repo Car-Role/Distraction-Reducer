@@ -1,434 +1,590 @@
 package com.distractionreducer;
 
+import java.awt.Color;
 import net.runelite.client.config.Alpha;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Keybind;
+import net.runelite.client.config.Range;
+import net.runelite.client.config.Units;
 
-import java.awt.Color;
-import java.awt.event.KeyEvent;
+/** Key names are saved in players' profiles. Renaming one resets that setting for everybody. */
+@ConfigGroup(DistractionReducerConfig.GROUP)
+public interface DistractionReducerConfig extends Config
+{
+	String GROUP = "distractionreducer";
 
-@ConfigGroup("distractionreducer")
-public interface DistractionReducerConfig extends Config {
-    @ConfigSection(
-            name = "Skilling Toggles",
-            description = "Toggle overlay for different skilling activities",
-            position = 0
-    )
-    String skillingToggles = "skillingToggles";
+	@ConfigSection(
+		name = "Skilling",
+		description = "Choose which activities darken the screen",
+		position = 0
+	)
+	String skillingToggles = "skillingToggles";
 
-    @ConfigSection(
-            name = "Combat",
-            description = "Configure combat-based overlay activation",
-            position = 1
-    )
-    String combatIntegration = "combatIntegration";
+	@ConfigSection(
+		name = "Combat",
+		description = "Darken the screen while fighting monsters you choose",
+		position = 1
+	)
+	String combatIntegration = "combatIntegration";
 
-    @ConfigSection(
-            name = "Color Picker",
-            description = "Customize the overlay color",
-            position = 2
-    )
-    String colorPicker = "colorPicker";
+	@ConfigSection(
+		name = "Safety",
+		description = "When the screen clears so you can react",
+		position = 2
+	)
+	String safety = "safety";
 
-    @ConfigSection(
-            name = "Timing",
-            description = "Configure timing-related settings",
-            position = 3
-    )
-    String timing = "timing";
+	@ConfigSection(
+		name = "Appearance",
+		description = "Color of the blackout and what stays visible",
+		position = 3
+	)
+	String overlaySettings = "overlaySettings";
 
-    // Existing skilling toggles
-    @ConfigItem(
-            keyName = "woodcutting",
-            name = "Woodcutting",
-            description = "Display overlay while woodcutting",
-            section = skillingToggles
-    )
-    default boolean woodcutting() {
-        return true;
-    }
+	@ConfigSection(
+		name = "Timing",
+		description = "How quickly the screen darkens and clears",
+		position = 4
+	)
+	String timing = "timing";
 
-    @ConfigItem(
-            keyName = "fishing",
-            name = "Fishing",
-            description = "Display overlay while fishing",
-            section = skillingToggles
-    )
-    default boolean fishing() {
-        return true;
-    }
+	@ConfigSection(
+		name = "Hotkeys",
+		description = "Control the blackout from the keyboard",
+		position = 5
+	)
+	String hotkeys = "hotkeys";
 
-    @ConfigItem(
-            keyName = "mining",
-            name = "Mining",
-            description = "Display overlay while mining",
-            section = skillingToggles
-    )
-    default boolean mining() {
-        return true;
-    }
+	@ConfigSection(
+		name = "Advanced",
+		description = "Fix missing or unwanted activities yourself",
+		position = 6
+	)
+	String advanced = "advanced";
 
-    @ConfigItem(
-            keyName = "cooking",
-            name = "Cooking",
-            description = "Display overlay while cooking",
-            section = skillingToggles
-    )
-    default boolean cooking() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "woodcutting",
+		name = "Woodcutting",
+		description = "Darken while chopping trees or collecting bloodwood sap",
+		section = skillingToggles,
+		position = 0
+	)
+	default boolean woodcutting()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "herblore",
-            name = "Herblore",
-            description = "Display overlay while doing herblore",
-            section = skillingToggles
-    )
-    default boolean herblore() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "fishing",
+		name = "Fishing",
+		description = "Darken while fishing or cutting up fish",
+		section = skillingToggles,
+		position = 1
+	)
+	default boolean fishing()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "crafting",
-            name = "Crafting",
-            description = "Display overlay while crafting",
-            section = skillingToggles
-    )
-    default boolean crafting() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "mining",
+		name = "Mining",
+		description = "Darken while mining",
+		section = skillingToggles,
+		position = 2
+	)
+	default boolean mining()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "fletching",
-            name = "Fletching",
-            description = "Display overlay while fletching",
-            section = skillingToggles
-    )
-    default boolean fletching() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "cooking",
+		name = "Cooking",
+		description = "Darken while cooking, making wine or cutting up fish",
+		section = skillingToggles,
+		position = 3
+	)
+	default boolean cooking()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "smithing",
-            name = "Smithing",
-            description = "Display overlay while smithing",
-            section = skillingToggles
-    )
-    default boolean smithing() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "herblore",
+		name = "Herblore",
+		description = "Darken while making potions or tar, or grinding ingredients",
+		section = skillingToggles,
+		position = 4
+	)
+	default boolean herblore()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "magic",
-            name = "Magic",
-            description = "Display overlay while performing magic activities",
-            section = skillingToggles
-    )
-    default boolean magic() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "crafting",
+		name = "Crafting",
+		description = "Darken while crafting, including gems, glass, spinning, golems and dark essence",
+		section = skillingToggles,
+		position = 5
+	)
+	default boolean crafting()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "firemaking",
-            name = "Firemaking",
-            description = "Display overlay while adding logs to fires",
-            section = skillingToggles
-    )
-    default boolean firemaking() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "fletching",
+		name = "Fletching",
+		description = "Darken while fletching, including arrows, bolts, darts and crossbows",
+		section = skillingToggles,
+		position = 6
+	)
+	default boolean fletching()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "sailing",
-            name = "Sailing (Salvaging)",
-            description = "Display overlay while salvaging",
-            section = skillingToggles
-    )
-    default boolean sailing() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "smithing",
+		name = "Smithing",
+		description = "Darken while smithing, smelting or casting cannonballs",
+		section = skillingToggles,
+		position = 7
+	)
+	default boolean smithing()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "sailingSorting",
-            name = "Sailing (Sorting Salvage)",
-            description = "Display overlay while sorting/processing salvage",
-            section = skillingToggles
-    )
-    default boolean sailingSorting() {
-        return false;
-    }
+	@ConfigItem(
+		keyName = "firemaking",
+		name = "Firemaking",
+		description = "Darken while adding logs to a fire",
+		section = skillingToggles,
+		position = 8
+	)
+	default boolean firemaking()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "hunterManiacalMonkeys",
-            name = "Hunter (Maniacal Monkeys)",
-            description = "Display overlay while trapping maniacal monkeys",
-            section = skillingToggles
-    )
-    default boolean hunterManiacalMonkeys() { return true; }
+	@ConfigItem(
+		keyName = "magic",
+		name = "Magic",
+		description = "Darken while enchanting, charging orbs or making tablets, and for the spells switched on below",
+		section = skillingToggles,
+		position = 9
+	)
+	default boolean magic()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "thieving",
-            name = "Thieving",
-            description = "Display overlay while thieving (pickpocketing, stalls, Varlamore houses)",
-            section = skillingToggles
-    )
-    default boolean thieving() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "plankMakeSpell",
+		name = "- Plank Make",
+		description = "Include the Plank Make spell. Needs Magic to be on",
+		section = skillingToggles,
+		position = 10
+	)
+	default boolean plankMakeSpell()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "boneOffering",
-            name = "Prayer (Bones on Altar)",
-            description = "Display overlay while offering bones at an altar, including inside a Player-Owned House. Never activates in the Wilderness",
-            section = skillingToggles
-    )
-    default boolean boneOffering() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "stringJewelry",
+		name = "- String Jewellery",
+		description = "Include the String Jewellery spell. Needs Magic to be on",
+		section = skillingToggles,
+		position = 11
+	)
+	default boolean stringJewelry()
+	{
+		return false;
+	}
 
-    @Alpha
-    @ConfigItem(
-            keyName = "overlayColor",
-            name = "Overlay Color",
-            description = "Configures the color of the overlay, including opacity",
-            section = colorPicker
-    )
-    default Color overlayColor() {
-        return new Color(0, 0, 0, 180);
-    }
+	@ConfigItem(
+		keyName = "bakePie",
+		name = "- Bake Pie",
+		description = "Include the Bake Pie spell. Needs Magic to be on",
+		section = skillingToggles,
+		position = 12
+	)
+	default boolean bakePie()
+	{
+		return false;
+	}
 
-    @ConfigItem(
-            keyName = "restoreDelay",
-            name = "Restore Delay",
-            description = "Number of ticks to wait before removing the overlay after stopping skilling",
-            section = timing
-    )
-    default int restoreDelay() {
-        return 3;
-    }
+	@ConfigItem(
+		keyName = "boneOffering",
+		name = "Prayer",
+		description = "Darken while offering bones at an altar, including in a house, or using blessed bone shards. Never in the Wilderness",
+		section = skillingToggles,
+		position = 13
+	)
+	default boolean boneOffering()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "activationDelay",
-            name = "Activation Delay",
-            description = "Ticks of continuous skilling required before the overlay activates. "
-                    + "Use to filter out short one-off animations (e.g. rockfall clearing at Motherload Mine). "
-                    + "0 = activate immediately. (Experimental)",
-            section = timing
-    )
-    default int activationDelay() {
-        return 0;
-    }
+	@ConfigItem(
+		keyName = "thieving",
+		name = "Thieving",
+		description = "Darken while pickpocketing, stealing from stalls or searching Varlamore houses",
+		section = skillingToggles,
+		position = 14
+	)
+	default boolean thieving()
+	{
+		return true;
+	}
 
-    // Add this new section after the existing sections
-    @ConfigSection(
-            name = "Overlay Passthrough",
-            description = "Configure which UI elements can pass through the overlay",
-            position = 4
-    )
-    String overlaySettings = "overlaySettings";
+	@ConfigItem(
+		keyName = "hunterManiacalMonkeys",
+		name = "Hunter (Maniacal Monkeys)",
+		description = "Darken while trapping maniacal monkeys",
+		section = skillingToggles,
+		position = 15
+	)
+	default boolean hunterManiacalMonkeys()
+	{
+		return true;
+	}
 
-    @ConfigSection(
-            name = "Miscellaneous",
-            description = "Toggle overlay for miscellaneous activities",
-            position = 5
-    )
-    String miscellaneous = "miscellaneous";
+	@ConfigItem(
+		keyName = "sailing",
+		name = "Sailing (Salvaging)",
+		description = "Darken while salvaging shipwrecks",
+		section = skillingToggles,
+		position = 16
+	)
+	default boolean sailing()
+	{
+		return true;
+	}
 
+	@ConfigItem(
+		keyName = "sailingSorting",
+		name = "Sailing (Sorting Salvage)",
+		description = "Darken while sorting salvage",
+		section = skillingToggles,
+		position = 17
+	)
+	default boolean sailingSorting()
+	{
+		return false;
+	}
 
+	@ConfigItem(
+		keyName = "sailingTrawling",
+		name = "Sailing (Trawling)",
+		description = "Darken while working a trawling net. You will not see when the net depth needs changing",
+		section = skillingToggles,
+		position = 18
+	)
+	default boolean sailingTrawling()
+	{
+		return false;
+	}
 
-    // Add this new config item
-    @ConfigItem(
-            keyName = "bakePie",
-            name = "Bake Pie",
-            description = "Display overlay while using Bake Pie spell (Warning: Shares animation with NPC Contact)",
-            section = miscellaneous
-    )
-    default boolean bakePie() {
-        return false;
-    }
+	@ConfigItem(
+		keyName = "enableInPOH",
+		name = "Skill in houses",
+		description = "Also darken for skilling inside a player-owned house. Altars and tablets always count",
+		section = skillingToggles,
+		position = 19
+	)
+	default boolean enableInPOH()
+	{
+		return false;
+	}
 
-    @ConfigItem(
-            keyName = "stringJewelry",
-            name = "String Jewelry",
-            description = "Display overlay while using String Jewelry spell (Warning: Problematic animation ID)",
-            section = miscellaneous
-    )
-    default boolean stringJewelry() {
-        return false;
-    }
+	@ConfigItem(
+		keyName = "enableCombatBlackout",
+		name = "Enable combat blackout",
+		description = "Darken the screen while fighting the monsters below",
+		section = combatIntegration,
+		position = 0
+	)
+	default boolean enableCombatBlackout()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "plankMake",
-            name = "Plank Make",
-            description = "Display overlay while using Plank Make spell (Warning: Problematic animation ID)",
-            section = miscellaneous
-    )
-    default boolean plankMake() {
-        return false;
-    }
+	@ConfigItem(
+		keyName = "monsterNames",
+		name = "Monster names",
+		description = "Names separated by commas. Use * for any text, for example Vyrewatch*",
+		section = combatIntegration,
+		position = 1
+	)
+	default String monsterNames()
+	{
+		return "Gemstone Crab";
+	}
 
-    @ConfigItem(
-            keyName = "toggleHotkey",
-            name = "Toggle Hotkey",
-            description = "Hotkey to quickly enable/disable the overlay without going to settings",
-            section = miscellaneous
-    )
-    default Keybind toggleHotkey() {
-        return Keybind.NOT_SET;
-    }
+	@ConfigItem(
+		keyName = "monsterIds",
+		name = "Monster IDs",
+		description = "NPC IDs separated by commas, for monsters that share a name with others",
+		section = combatIntegration,
+		position = 2
+	)
+	default String monsterIds()
+	{
+		return "";
+	}
 
-    @ConfigItem(
-            keyName = "enableInPOH",
-            name = "Enable in POH",
-            description = "Allow overlay to activate while inside Player-Owned House",
-            section = miscellaneous
-    )
-    default boolean enableInPOH() {
-        return false;
-    }
+	@Range(max = BlackoutState.MAX_DELAY_TICKS)
+	@Units(Units.TICKS)
+	@ConfigItem(
+		keyName = "combatRestoreDelay",
+		name = "Combat restore delay",
+		description = "How long after your last target the screen clears",
+		section = combatIntegration,
+		position = 3
+	)
+	default int combatRestoreDelay()
+	{
+		return 8;
+	}
 
-    @ConfigItem(
-            keyName = "hideOverlayForScreenshots",
-            name = "Hide overlay in screenshots",
-            description = "Temporarily hide the overlay when notable events occur (level ups, new collection log items, pets) so automatic screenshots are clean",
-            section = miscellaneous
-    )
-    default boolean hideOverlayForScreenshots() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "enableHealthOverride",
+		name = "Clear at low health",
+		description = "Keep the screen clear during combat at or below the health threshold",
+		section = combatIntegration,
+		position = 4
+	)
+	default boolean enableHealthOverride()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "showChat",
-            name = "Show Chat",
-            description = "Show chat window in front of the overlay when active",
-            section = overlaySettings
-    )
-    default boolean showChat() {
-        return false;
-    }
+	@ConfigItem(
+		keyName = "healthThreshold",
+		name = "Health threshold",
+		description = "Hitpoints that count as low. If this is not below your level, half your level is used",
+		section = combatIntegration,
+		position = 5
+	)
+	default int healthThreshold()
+	{
+		return 30;
+	}
 
-    @ConfigItem(
-            keyName = "showInventory",
-            name = "Show Inventory",
-            description = "Show inventory in front of the overlay when active",
-            section = overlaySettings
-    )
-    default boolean showInventory() {
-        return false;
-    }
+	@ConfigItem(
+		keyName = "enablePrayerOverride",
+		name = "Clear at low prayer",
+		description = "Keep the screen clear during combat at or below the prayer threshold. Ignored until you use a prayer after logging in",
+		section = combatIntegration,
+		position = 6
+	)
+	default boolean enablePrayerOverride()
+	{
+		return true;
+	}
 
-    // Combat Settings
-    @ConfigItem(
-            keyName = "enableCombatBlackout",
-            name = "Enable Combat Blackout",
-            description = "Enable overlay blackout when fighting specific monsters",
-            section = combatIntegration,
-            position = 1
-    )
-    default boolean enableCombatBlackout() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "prayerThreshold",
+		name = "Prayer threshold",
+		description = "Prayer points that count as low. If this is not below your level, half your level is used",
+		section = combatIntegration,
+		position = 7
+	)
+	default int prayerThreshold()
+	{
+		return 20;
+	}
 
-    @ConfigItem(
-            keyName = "monsterNames",
-            name = "Monster Names",
-            description = "Comma-separated list of monster names to trigger blackout (e.g., Zulrah, Vorkath)",
-            section = combatIntegration,
-            position = 2
-    )
-    default String monsterNames() {
-        return "Gemstone Crab";
-    }
+	@ConfigItem(
+		keyName = "requireActivePrayer",
+		name = "Require an active prayer",
+		description = "Keep the screen clear during combat while no prayer is on, for example after your prayer ran out",
+		section = combatIntegration,
+		position = 8
+	)
+	default boolean requireActivePrayer()
+	{
+		return false;
+	}
 
-    @ConfigItem(
-            keyName = "monsterIds",
-            name = "Monster IDs",
-            description = "Comma-separated list of monster IDs to trigger blackout. Use the Identificator plugin to find NPC IDs (e.g., 2042,2043,2044)",
-            section = combatIntegration,
-            position = 3
-    )
-    default String monsterIds() {
-        return "";
-    }
+	@ConfigItem(
+		keyName = "clearOnDamage",
+		name = "Clear when hurt",
+		description = "Clear the screen for a few seconds when you take damage. Does not apply while fighting a monster from your list",
+		section = safety,
+		position = 0
+	)
+	default boolean clearOnDamage()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "combatRestoreDelay",
-            name = "Combat Restore Delay",
-            description = "Duration in ticks to maintain blackout after combat ends",
-            section = combatIntegration,
-            position = 4
-    )
-    default int combatRestoreDelay() {
-        return 8;
-    }
+	@ConfigItem(
+		keyName = "skillingInWilderness",
+		name = "Skill in PvP areas",
+		description = "Darken for skilling in the Wilderness and other places where players can attack you",
+		section = safety,
+		position = 1
+	)
+	default boolean skillingInWilderness()
+	{
+		return false;
+	}
 
-    @ConfigItem(
-            keyName = "enableHealthOverride",
-            name = "Enable Health Override",
-            description = "Disable blackout when health is below threshold",
-            section = combatIntegration,
-            position = 50
-    )
-    default boolean enableHealthOverride() {
-        return true;
-    }
+	@ConfigItem(
+		keyName = "enableWildernessOverride",
+		name = "Fight in PvP areas",
+		description = "Darken for combat in the Wilderness and other places where players can attack you",
+		section = safety,
+		position = 2
+	)
+	default boolean enableWildernessOverride()
+	{
+		return false;
+	}
 
-    @ConfigItem(
-            keyName = "healthThreshold",
-            name = "Health Threshold",
-            description = "Health points below which blackout is disabled",
-            section = combatIntegration,
-            position = 51
-    )
-    default int healthThreshold() {
-        return 30;
-    }
+	@ConfigItem(
+		keyName = "hideOverlayForScreenshots",
+		name = "Clear for screenshots",
+		description = "Clear the screen for a moment when RuneLite takes an automatic screenshot, such as level ups, pets, collection log items and completed tasks",
+		section = safety,
+		position = 3
+	)
+	default boolean hideOverlayForScreenshots()
+	{
+		return true;
+	}
 
-    @ConfigItem(
-            keyName = "enablePrayerOverride",
-            name = "Enable Prayer Override",
-            description = "Disable blackout when prayer is below threshold",
-            section = combatIntegration,
-            position = 52
-    )
-    default boolean enablePrayerOverride() {
-        return true;
-    }
+	@Alpha
+	@ConfigItem(
+		keyName = "overlayColor",
+		name = "Color",
+		description = "Color and opacity of the blackout",
+		section = overlaySettings,
+		position = 0
+	)
+	default Color overlayColor()
+	{
+		return new Color(0, 0, 0, 180);
+	}
 
-    @ConfigItem(
-            keyName = "prayerThreshold",
-            name = "Prayer Threshold",
-            description = "Prayer points below which blackout is disabled",
-            section = combatIntegration,
-            position = 53
-    )
-    default int prayerThreshold() {
-        return 20;
-    }
+	@ConfigItem(
+		keyName = "showChat",
+		name = "Show chat",
+		description = "Leave the chatbox uncovered",
+		section = overlaySettings,
+		position = 1
+	)
+	default boolean showChat()
+	{
+		return false;
+	}
 
-    @ConfigItem(
-            keyName = "requireActivePrayer",
-            name = "Require Active Prayer",
-            description = "Disable blackout while no prayer is active, for example when your prayer ran out and you restored points without turning it back on",
-            section = combatIntegration,
-            position = 54
-    )
-    default boolean requireActivePrayer() {
-        return false;
-    }
+	@ConfigItem(
+		keyName = "showInventory",
+		name = "Show inventory",
+		description = "Leave the inventory and skills tabs uncovered",
+		section = overlaySettings,
+		position = 2
+	)
+	default boolean showInventory()
+	{
+		return false;
+	}
 
-    @ConfigItem(
-            keyName = "enableWildernessOverride",
-            name = "Enable in Wilderness",
-            description = "Allow combat blackout to work in the Wilderness",
-            section = combatIntegration,
-            position = 55
-    )
-    default boolean enableWildernessOverride() {
-        return false;
-    }
+	@ConfigItem(
+		keyName = "showOrbs",
+		name = "Show orbs",
+		description = "Leave the health, prayer, run and special attack orbs uncovered",
+		section = overlaySettings,
+		position = 3
+	)
+	default boolean showOrbs()
+	{
+		return false;
+	}
 
+	@Range(max = BlackoutState.MAX_DELAY_TICKS)
+	@Units(Units.TICKS)
+	@ConfigItem(
+		keyName = "restoreDelay",
+		name = "Restore delay",
+		description = "How long after your last skilling action the screen clears. Raise this if the screen flickers",
+		section = timing,
+		position = 0
+	)
+	default int restoreDelay()
+	{
+		return 3;
+	}
+
+	@Range(max = BlackoutState.MAX_DELAY_TICKS)
+	@Units(Units.TICKS)
+	@ConfigItem(
+		keyName = "activationDelay",
+		name = "Activation delay",
+		description = "How long you must be skilling before the screen darkens. Raise this to ignore short actions such as clearing a rockfall",
+		section = timing,
+		position = 1
+	)
+	default int activationDelay()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
+		keyName = "toggleHotkey",
+		name = "Pause blackout",
+		description = "Pause or resume the plugin",
+		section = hotkeys,
+		position = 0
+	)
+	default Keybind toggleHotkey()
+	{
+		return Keybind.NOT_SET;
+	}
+
+	@ConfigItem(
+		keyName = "blackoutHotkey",
+		name = "Blackout now",
+		description = "Darken the screen until you get a trade request, move, get hurt, open a bank or press this again",
+		section = hotkeys,
+		position = 1
+	)
+	default Keybind blackoutHotkey()
+	{
+		return Keybind.NOT_SET;
+	}
+
+	@ConfigItem(
+		keyName = "extraAnimationIds",
+		name = "Extra animation IDs",
+		description = "Animation IDs that should also count as skilling, separated by commas",
+		section = advanced,
+		position = 0
+	)
+	default String extraAnimationIds()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "ignoredAnimationIds",
+		name = "Ignored animation IDs",
+		description = "Animation IDs that should never darken the screen as skilling, separated by commas",
+		section = advanced,
+		position = 1
+	)
+	default String ignoredAnimationIds()
+	{
+		return "";
+	}
 }
