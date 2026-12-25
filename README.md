@@ -11,34 +11,39 @@ https://github.com/user-attachments/assets/7b8ebbb9-dd03-405f-9714-868aa3af914c
 https://github.com/user-attachments/assets/3c1d7267-9103-41e2-9f6a-79cfa498e330
 
 ## Features
-- Supports multiple skilling activities:
-  - Woodcutting
-  - Fishing (including barbarian fishing and fish cutting)
-  - Mining
-  - Cooking
-  - Herblore
-  - Crafting (including amethyst products and golems)
-  - Fletching
-  - Smithing
-  - Firemaking (Forester's Campfire, all log types)
-  - Magic (enchanting, plank make, and more)
-  - Sailing (Salvaging and Sorting)
-  - Hunter (Maniacal Monkeys)
-  - Thieving (pickpocketing, stalls, Varlamore houses)
-  - Prayer (offering bones at an altar, including in your house)
-- Customizable overlay color and opacity
-- Customizable restore delay
-- Configurable activation delay to filter out short one-off animations (Experimental)
-- Hides itself for automatic screenshots (level ups, new collection log items, pets)
-- Optional combat setting to turn the blackout off while no prayer is active
-- Quick-toggle hotkey to temporarily disable the overlay
-- Individual toggles for each supported skill
-- Automatic detection of skilling activities
 
-## How It Works
-1. The plugin detects when you're performing a supported skilling activity by monitoring your character's animation or position.
-2. If the corresponding skill toggle is enabled, the overlay will activate after a short delay (to prevent flickering during brief pauses).
-3. The overlay will disappear shortly after you stop the skilling activity or become idle for more than 2 game ticks.
+**Skilling.** Each of these has its own switch:
+- Woodcutting (including bloodwood sap), Fishing, Mining, Cooking (including wine and cutting fish), Smithing (including cannonballs)
+- Herblore, Crafting (including gems, spinning, golems and dark essence)
+- Fletching (bows, crossbows, arrows, bolts and darts)
+- Firemaking (adding logs to a fire)
+- Magic (enchanting jewellery and bolts, charging orbs, tablets, superheating, Plank Make, String Jewellery, Bake Pie)
+- Prayer (bones on an altar, blessed bone shards)
+- Thieving (pickpocketing, stalls, Varlamore houses)
+- Hunter (maniacal monkeys)
+- Sailing (salvaging, sorting salvage, trawling)
+
+**Combat.** List monsters by name (`Vyrewatch*` matches every name that starts with Vyrewatch) or by ID. The screen stays clear at low health or prayer.
+
+**Safety.** The screen clears when you:
+- are attacked while skilling, or your boat loses health (you can turn this off). Poison, Wintertodt's cold and failed pickpockets do not count
+- enter the Wilderness or another place where players can attack you (you can turn this off)
+- move, or open a bank, shop, trade or the Grand Exchange
+- are in a raid, the Gauntlet, or fighting Zalcano or Duke Sucellus. This applies to skilling, not to monsters you listed yourself.
+
+**Screenshots.** The screen clears for automatic screenshots of level ups, pets, collection log items, combat and league tasks, quests, clues and reward chests. Boss kills and drops are included if you turned them on in RuneLite's Screenshot plugin. RuneLite's manual screenshot hotkey still captures the blackout.
+
+**Hotkeys.** *Pause blackout* turns the plugin off and on. *Blackout now* darkens the screen until someone sends a trade request, you move, you are attacked, or you open a bank or shop. Neither has a key until you set one.
+
+## How it works
+1. Every game tick (0.6 seconds) the plugin checks your character's animation. If it belongs to an activity you switched on, the screen darkens.
+2. When the activity stops, the screen clears after the restore delay. The default is 3 ticks, about 2 seconds.
+3. Set an activation delay if short actions, such as clearing a rockfall, darken the screen.
+
+## An activity is missing, or something darkens the screen that should not
+First check that the activity is switched on. Skilling inside a player-owned house is off by default: turn on *Skill in houses*.
+
+Otherwise you can fix it yourself without waiting for an update. Install the Identificator plugin from the Plugin Hub and turn on its player animation ID option. Do the activity, note the number, then add it to *Extra animation IDs* or *Ignored animation IDs* under Advanced. Please also open an issue with the ID, so that everyone gets the fix.
 
 ## Installation
 1. Ensure you have RuneLite installed and updated to the latest version.
