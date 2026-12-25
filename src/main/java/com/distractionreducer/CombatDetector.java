@@ -22,9 +22,6 @@ class CombatDetector
 	private Set<Integer> targetIds = Set.of();
 	private List<String> targetNames = List.of();
 
-	/** Whether a prayer has been on since the plugin started. Players who never pray need no low prayer warning. */
-	private boolean usesPrayer;
-
 	@Inject
 	CombatDetector(Client client, DistractionReducerConfig config)
 	{
@@ -60,12 +57,6 @@ class CombatDetector
 	private static String cleanName(String name)
 	{
 		return Text.removeTags(name).replace('\u00A0', ' ').trim();
-	}
-
-	/** Call once per tick, before {@link #isSafeToLookAway()}. */
-	void onTick()
-	{
-		usesPrayer |= isAnyPrayerActive();
 	}
 
 	boolean isFightingTarget(Player player)
@@ -107,7 +98,7 @@ class CombatDetector
 		{
 			return false;
 		}
-		if (config.enablePrayerOverride() && usesPrayer && isLow(Skill.PRAYER, config.prayerThreshold()))
+		if (config.enablePrayerOverride() && isLow(Skill.PRAYER, config.prayerThreshold()))
 		{
 			return false;
 		}

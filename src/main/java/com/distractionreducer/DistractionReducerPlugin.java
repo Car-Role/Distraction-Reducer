@@ -258,7 +258,9 @@ public class DistractionReducerPlugin extends Plugin
 	@Subscribe
 	public void onHitsplatApplied(HitsplatApplied event)
 	{
-		if (event.getActor() == client.getLocalPlayer() && isAttack(event.getHitsplat()))
+		if (event.getActor() == client.getLocalPlayer()
+			&& isAttack(event.getHitsplat())
+			&& !skillingDetector.isDamagePartOfActivity(client.getLocalPlayer()))
 		{
 			onAttacked();
 		}
@@ -289,6 +291,9 @@ public class DistractionReducerPlugin extends Plugin
 	{
 		switch (hitsplatType)
 		{
+			// Poison and disease keep ticking long after the attack that caused them
+			case HitsplatID.POISON:
+			case HitsplatID.DISEASE:
 			case HitsplatID.HEAL:
 			case HitsplatID.PRAYER_DRAIN:
 			case HitsplatID.SANITY_DRAIN:
@@ -409,7 +414,6 @@ public class DistractionReducerPlugin extends Plugin
 			onAttacked();
 		}
 
-		combatDetector.onTick();
 		// If anything below fails, the screen must be left clear rather than stuck dark
 		overlay.setVisible(false);
 		overlay.setVisible(state.tick(observe(player)));

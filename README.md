@@ -26,7 +26,7 @@ https://github.com/user-attachments/assets/3c1d7267-9103-41e2-9f6a-79cfa498e330
 **Combat.** List monsters by name (`Vyrewatch*` matches every name that starts with Vyrewatch) or by ID. The screen stays clear at low health or prayer.
 
 **Safety.** The screen clears when you:
-- are attacked while skilling, or your boat loses health (you can turn this off)
+- are attacked while skilling, or your boat loses health (you can turn this off). Poison, Wintertodt's cold and failed pickpockets do not count
 - enter the Wilderness or another place where players can attack you (you can turn this off)
 - move, or open a bank, shop, trade or the Grand Exchange
 - are in a raid, the Gauntlet, or fighting Zalcano or Duke Sucellus. This applies to skilling, not to monsters you listed yourself.

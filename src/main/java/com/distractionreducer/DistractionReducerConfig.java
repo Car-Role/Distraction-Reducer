@@ -383,7 +383,7 @@ public interface DistractionReducerConfig extends Config
 	@ConfigItem(
 		keyName = "enablePrayerOverride",
 		name = "Clear at low prayer",
-		description = "Keep the screen clear during combat at or below the prayer threshold. Ignored until you first use a prayer",
+		description = "Keep the screen clear during combat at or below the prayer threshold. Turn this off if you never use prayer",
 		section = combatIntegration,
 		position = 6
 	)
@@ -419,7 +419,7 @@ public interface DistractionReducerConfig extends Config
 	@ConfigItem(
 		keyName = "clearOnDamage",
 		name = "Clear when hurt",
-		description = "Clear the screen for a few seconds when you or your boat are attacked. Does not apply while fighting a monster from your list",
+		description = "Clear the screen for a few seconds when you or your boat are attacked. Does not apply at Wintertodt, to pickpocketing, or while fighting a monster from your list",
 		section = safety,
 		position = 0
 	)

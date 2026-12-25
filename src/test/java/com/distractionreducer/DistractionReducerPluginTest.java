@@ -420,16 +420,36 @@ public class DistractionReducerPluginTest
 	}
 
 	@Test
-	public void lowPrayerOnlyMattersToPlayersWhoPray()
+	public void lowPrayerClearsEvenBeforeAnyPrayerIsUsed()
 	{
 		fight("Gemstone Crab");
+		assertTrue(tick());
 		when(client.getBoostedSkillLevel(Skill.PRAYER)).thenReturn(5);
+		assertFalse(tick());
+	}
+
+	@Test
+	public void damageThatIsPartOfTheActivityStaysDark()
+	{
+		assertTrue(darkWhile(MINING));
+		hit(HitsplatID.POISON, 4);
+		hit(HitsplatID.DISEASE, 2);
+		assertTrue(overlay.isVisible());
+
+		click("Pickpocket");
+		assertTrue(darkWhile(AnimationID.HUMAN_PICKPOCKET));
+		hit(HitsplatID.DAMAGE_ME, 3);
 		assertTrue(tick());
 
-		when(client.getVarpValue(VarPlayerID.PRAYER0)).thenReturn(1);
+		click("Chop");
+		hit(HitsplatID.DAMAGE_ME, 3);
 		assertFalse(tick());
-		when(client.getVarpValue(VarPlayerID.PRAYER0)).thenReturn(0);
-		assertFalse("Still low after the prayer ran out", tick());
+
+		state(GameState.HOPPING);
+		standAt(1630, 3980); // Wintertodt
+		assertTrue(darkWhile(MINING));
+		hit(HitsplatID.DAMAGE_ME, 3);
+		assertTrue(tick());
 	}
 
 	@Test

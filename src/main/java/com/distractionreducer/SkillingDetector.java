@@ -52,6 +52,7 @@ class SkillingDetector
 		16214, 16215, 16216, 16472, 16474, 16726, 16727, 16728
 	);
 
+	private static final int WINTERTODT_REGION = 6462;
 	private static final int KRUKS_DUNGEON_REGION = 11662;
 	private static final Set<Integer> ACTIVE_MONKEY_TRAPS = Set.of(
 		ObjectID.HUNTING_MONKEYTRAP_SETTING,
@@ -265,6 +266,14 @@ class SkillingDetector
 		LocalPoint location = player.getLocalLocation();
 		WorldPoint point = location == null ? null : WorldPoint.fromLocalInstance(client, location);
 		return point != null && DANGEROUS_REGIONS.contains(point.getRegionID());
+	}
+
+	/** Wintertodt's cold and failed pickpockets hurt all the time, so they are no reason to look. */
+	boolean isDamagePartOfActivity(Player player)
+	{
+		WorldPoint point = player.getWorldLocation();
+		return lastClickedOption.startsWith("pickpocket")
+			|| point != null && point.getRegionID() == WINTERTODT_REGION;
 	}
 
 	private boolean isInHouse(Player player)
