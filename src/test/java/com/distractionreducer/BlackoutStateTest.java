@@ -143,6 +143,27 @@ public class BlackoutStateTest
 	}
 
 	@Test
+	public void manualBlackoutRightAfterBankingDoesNotFlicker()
+	{
+		sample.interfaceOpen = true;
+		expect(".");
+		sample.interfaceOpen = false;
+		state.setManual(true);
+		expect("DDDD");
+	}
+
+	@Test
+	public void damageForgetsSkillingThatHasStopped()
+	{
+		sample.restoreDelay = 50;
+		sample.skilling = true;
+		expect("DD");
+		sample.skilling = false;
+		state.clearForDamage();
+		expect("........");
+	}
+
+	@Test
 	public void manualBlackoutIsClearInUnsafePlaces()
 	{
 		state.setManual(true);

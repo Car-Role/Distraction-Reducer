@@ -340,7 +340,6 @@ public class DistractionReducerPluginTest
 	{
 		assertTrue(darkWhile(MINING));
 		hit(HitsplatID.HEAL, 5);
-		hit(HitsplatID.BLOCK_ME, 0);
 		assertTrue(overlay.isVisible());
 
 		hit(HitsplatID.DAMAGE_ME, 5);
@@ -646,6 +645,62 @@ public class DistractionReducerPluginTest
 				when(setting.apply(config)).thenReturn(true);
 			}
 		});
+	}
+
+	@Test
+	public void blockedHitsAlsoClear()
+	{
+		assertTrue(darkWhile(MINING));
+		hit(HitsplatID.BLOCK_ME, 0);
+		assertFalse(overlay.isVisible());
+		assertFalse(tick());
+	}
+
+	@Test
+	public void boatDamageClears()
+	{
+		varbit(VarbitID.SAILING_SIDEPANEL_BOAT_HP, 100);
+		assertTrue(darkWhile(MINING));
+		assertTrue(tick());
+		varbit(VarbitID.SAILING_SIDEPANEL_BOAT_HP, 90);
+		for (int i = 0; i < 4; i++)
+		{
+			assertFalse(tick());
+		}
+		assertTrue(tick());
+		varbit(VarbitID.SAILING_SIDEPANEL_BOAT_HP, 95);
+		assertTrue(tick());
+		when(config.clearOnDamage()).thenReturn(false);
+		varbit(VarbitID.SAILING_SIDEPANEL_BOAT_HP, 50);
+		assertTrue(tick());
+	}
+
+	@Test
+	public void staysClearWhileDying()
+	{
+		fight("Gemstone Crab");
+		assertTrue(tick());
+		when(player.isDead()).thenReturn(true);
+		assertFalse(tick());
+		assertFalse(tick());
+	}
+
+	@Test
+	public void fletchingDuringAnotherFightStaysClear()
+	{
+		assertTrue(darkWhile(AnimationID.HUMAN_FLETCHING));
+		NPC boss = fight("Vorkath");
+		when(boss.getCombatLevel()).thenReturn(732);
+		assertFalse(darkWhile(AnimationID.HUMAN_FLETCHING));
+		assertTrue(darkWhile(AnimationID.HUMAN_PICKPOCKET));
+	}
+
+	@Test
+	public void rewardChestsClearForTheirScreenshot()
+	{
+		assertTrue(darkWhile(MINING));
+		loadWidget(InterfaceID.BARROWS_REWARD);
+		assertFalse(overlay.isVisible());
 	}
 
 	@Test

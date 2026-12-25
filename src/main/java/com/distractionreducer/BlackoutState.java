@@ -168,6 +168,8 @@ final class BlackoutState
 	void clearForDamage()
 	{
 		damageClearTicks = DAMAGE_CLEAR_TICKS;
+		// Only skilling that is still going on may darken the screen afterwards
+		skillingHeld = false;
 		manual = false;
 	}
 
@@ -195,12 +197,13 @@ final class BlackoutState
 		return manual;
 	}
 
-	/** The player asked for this blackout, so it also shows while paused and ignores earlier damage. */
+	/** The player asked for this blackout, so it also shows while paused and ignores what cleared the screen earlier. */
 	void setManual(boolean manual)
 	{
 		this.manual = manual;
 		if (manual)
 		{
+			interfaceClearTicks = 0;
 			screenshotClearTicks = 0;
 			damageClearTicks = 0;
 		}

@@ -8,8 +8,8 @@ import net.runelite.client.config.ConfigManager;
 
 /**
  * Recognises the moments when RuneLite's Screenshot plugin takes a picture on its own, so the
- * blackout can step aside. Kinds of screenshot that are off by default in that plugin only count
- * when the player has switched them on there.
+ * blackout can step aside. Boss kills and valuable or untradeable drops are off by default in that
+ * plugin, so they only count when the player has switched them on there.
  */
 class ScreenshotTriggers
 {

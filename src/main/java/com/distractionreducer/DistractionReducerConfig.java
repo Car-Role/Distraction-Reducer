@@ -419,7 +419,7 @@ public interface DistractionReducerConfig extends Config
 	@ConfigItem(
 		keyName = "clearOnDamage",
 		name = "Clear when hurt",
-		description = "Clear the screen for a few seconds when you take damage. Does not apply while fighting a monster from your list",
+		description = "Clear the screen for a few seconds when you or your boat are attacked. Does not apply while fighting a monster from your list",
 		section = safety,
 		position = 0
 	)
@@ -556,7 +556,7 @@ public interface DistractionReducerConfig extends Config
 	@ConfigItem(
 		keyName = "blackoutHotkey",
 		name = "Blackout now",
-		description = "Darken the screen until you get a trade request, move, get hurt, open a bank or press this again. Works while paused",
+		description = "Darken the screen until you get a trade request, move, are attacked, open a bank or shop, or press this again. Works while paused",
 		section = hotkeys,
 		position = 1
 	)

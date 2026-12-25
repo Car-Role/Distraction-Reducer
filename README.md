@@ -26,14 +26,14 @@ https://github.com/user-attachments/assets/3c1d7267-9103-41e2-9f6a-79cfa498e330
 **Combat.** List monsters by name (`Vyrewatch*` matches every name that starts with Vyrewatch) or by ID. The screen stays clear at low health or prayer.
 
 **Safety.** The screen clears when you:
-- take damage while skilling (you can turn this off)
+- are attacked while skilling, or your boat loses health (you can turn this off)
 - enter the Wilderness or another place where players can attack you (you can turn this off)
 - move, or open a bank, shop, trade or the Grand Exchange
 - are in a raid, the Gauntlet, or fighting Zalcano or Duke Sucellus. This applies to skilling, not to monsters you listed yourself.
 
-**Screenshots.** The screen clears for automatic screenshots of level ups, pets, collection log items, combat and league tasks, quests and clues. Boss kills and drops are included if you turned them on in RuneLite's Screenshot plugin. RuneLite's manual screenshot hotkey still captures the blackout.
+**Screenshots.** The screen clears for automatic screenshots of level ups, pets, collection log items, combat and league tasks, quests, clues and reward chests. Boss kills and drops are included if you turned them on in RuneLite's Screenshot plugin. RuneLite's manual screenshot hotkey still captures the blackout.
 
-**Hotkeys.** *Pause blackout* turns the plugin off and on. *Blackout now* darkens the screen until someone sends a trade request, you move, or you get hurt. Neither has a key until you set one.
+**Hotkeys.** *Pause blackout* turns the plugin off and on. *Blackout now* darkens the screen until someone sends a trade request, you move, you are attacked, or you open a bank or shop. Neither has a key until you set one.
 
 ## How it works
 1. Every game tick (0.6 seconds) the plugin checks your character's animation. If it belongs to an activity you switched on, the screen darkens.

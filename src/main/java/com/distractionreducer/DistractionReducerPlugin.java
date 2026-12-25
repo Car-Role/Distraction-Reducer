@@ -6,6 +6,7 @@ import javax.inject.Inject;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.Hitsplat;
 import net.runelite.api.HitsplatID;
 import net.runelite.api.Player;
 import net.runelite.api.ScriptID;
@@ -20,6 +21,7 @@ import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarClientID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -97,6 +99,7 @@ public class DistractionReducerPlugin extends Plugin
 	private final BlackoutState state = new BlackoutState();
 
 	private WorldPoint lastPosition;
+	private int lastBoatHealth;
 	private boolean notificationStarted;
 	private boolean objectboxLoaded;
 
@@ -153,6 +156,7 @@ public class DistractionReducerPlugin extends Plugin
 		state.reset();
 		skillingDetector.reset();
 		lastPosition = null;
+		lastBoatHealth = 0;
 		notificationStarted = false;
 		objectboxLoaded = false;
 		overlay.setVisible(false);
@@ -254,13 +258,14 @@ public class DistractionReducerPlugin extends Plugin
 	@Subscribe
 	public void onHitsplatApplied(HitsplatApplied event)
 	{
-		if (event.getActor() != client.getLocalPlayer()
-			|| event.getHitsplat().getAmount() <= 0
-			|| !isDamage(event.getHitsplat().getHitsplatType()))
+		if (event.getActor() == client.getLocalPlayer() && isAttack(event.getHitsplat()))
 		{
-			return;
+			onAttacked();
 		}
+	}
 
+	private void onAttacked()
+	{
 		endManualBlackout();
 		if (config.clearOnDamage())
 		{
@@ -271,6 +276,13 @@ public class DistractionReducerPlugin extends Plugin
 				overlay.setVisible(false);
 			}
 		}
+	}
+
+	private static boolean isAttack(Hitsplat hitsplat)
+	{
+		// A blocked hit does no damage, but something is still attacking the player
+		return hitsplat.getHitsplatType() == HitsplatID.BLOCK_ME
+			|| hitsplat.getAmount() > 0 && isDamage(hitsplat.getHitsplatType());
 	}
 
 	static boolean isDamage(int hitsplatType)
@@ -344,6 +356,15 @@ public class DistractionReducerPlugin extends Plugin
 			case InterfaceID.LEVELUP_DISPLAY:
 			case InterfaceID.QUESTSCROLL:
 			case InterfaceID.TRAIL_REWARDSCREEN:
+			case InterfaceID.BARROWS_REWARD:
+			case InterfaceID.PMOON_REWARD:
+			case InterfaceID.COLOSSEUM_REWARD_CHEST_2:
+			case InterfaceID.RAIDS_REWARDS:
+			case InterfaceID.TOB_CHESTS:
+			case InterfaceID.TOA_CHESTS:
+			case InterfaceID.TFA_CHESTS:
+			case InterfaceID.MISC_COLLECTION:
+			case InterfaceID.WILDY_LOOT_CHEST:
 				clearForScreenshot();
 				break;
 			case InterfaceID.OBJECTBOX:
@@ -383,6 +404,11 @@ public class DistractionReducerPlugin extends Plugin
 			}
 		}
 
+		if (hasBoatLostHealth())
+		{
+			onAttacked();
+		}
+
 		combatDetector.onTick();
 		// If anything below fails, the screen must be left clear rather than stuck dark
 		overlay.setVisible(false);
@@ -392,12 +418,15 @@ public class DistractionReducerPlugin extends Plugin
 	private BlackoutState.Sample observe(Player player)
 	{
 		BlackoutState.Sample sample = new BlackoutState.Sample();
-		sample.moving = hasMoved(player);
+		// Dying ends every activity, like moving does
+		sample.moving = hasMoved(player) || player.isDead();
 		sample.interfaceOpen = isClearingInterfaceOpen();
-		sample.skilling = skillingDetector.isSkilling(player);
 		sample.skillingAllowed = isSkillingAllowedHere();
 		sample.fighting = combatDetector.isFightingTarget(player);
 		sample.fightingOther = combatDetector.isFightingOther(player);
+		// Darts and bolts can be fletched in the middle of a fight
+		sample.skilling = skillingDetector.isSkilling(player)
+			&& !(sample.fightingOther && SkillingAnimations.FLETCHING.contains(player.getAnimation()));
 		sample.combatAllowed = combatDetector.isSafeToLookAway()
 			&& (config.enableWildernessOverride() || !skillingDetector.isInPvpArea());
 		sample.activationDelay = config.activationDelay();
@@ -417,6 +446,15 @@ public class DistractionReducerPlugin extends Plugin
 		boolean moved = lastPosition != null && !lastPosition.equals(position);
 		lastPosition = position;
 		return moved;
+	}
+
+	/** Sea creatures attack the boat instead of the player, so there is no hitsplat to react to. */
+	private boolean hasBoatLostHealth()
+	{
+		int health = client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_HP);
+		boolean lost = health < lastBoatHealth;
+		lastBoatHealth = health;
+		return lost;
 	}
 
 	private boolean isClearingInterfaceOpen()

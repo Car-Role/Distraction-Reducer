@@ -197,6 +197,7 @@ final class SkillingAnimations
 	);
 
 	static final Set<Integer> CRAFTING = Set.of(
+		AnimationID.HUMAN_LIMESTONECUTTING,
 		AnimationID.HUMAN_POTTERYWHEEL,
 		AnimationID.HUMAN_GLASSBLOWING,
 		AnimationID.HUMAN_DRAGONSTONECUTTING,
@@ -225,6 +226,8 @@ final class SkillingAnimations
 	);
 
 	static final Set<Integer> FLETCHING = Set.of(
+		AnimationID.HUMAN_OGRE_FLETCHING,
+		AnimationID.XBOWS_FLETCHING_PEARL,
 		AnimationID.HUMAN_FLETCHING,
 		AnimationID.XBOWS_FLETCHING_WOOD_BRONZE,
 		AnimationID.XBOWS_FLETCHING_OAK_BLURITE,
