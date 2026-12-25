@@ -80,7 +80,7 @@ public interface DistractionReducerConfig extends Config
 	@ConfigItem(
 		keyName = "fishing",
 		name = "Fishing",
-		description = "Darken while fishing or cutting up fish",
+		description = "Darken while fishing",
 		section = skillingToggles,
 		position = 1
 	)
@@ -176,7 +176,7 @@ public interface DistractionReducerConfig extends Config
 	@ConfigItem(
 		keyName = "magic",
 		name = "Magic",
-		description = "Darken while enchanting, charging orbs or making tablets, and for the spells switched on below",
+		description = "Darken while enchanting, charging orbs, superheating or making tablets, and for the spells switched on below",
 		section = skillingToggles,
 		position = 9
 	)
@@ -185,6 +185,7 @@ public interface DistractionReducerConfig extends Config
 		return true;
 	}
 
+	/** Replaces "plankMake", which never had any effect: the spell always counted, whatever it was set to. */
 	@ConfigItem(
 		keyName = "plankMakeSpell",
 		name = "- Plank Make",
@@ -296,7 +297,7 @@ public interface DistractionReducerConfig extends Config
 	@ConfigItem(
 		keyName = "enableInPOH",
 		name = "Skill in houses",
-		description = "Also darken for skilling inside a player-owned house. Altars and tablets always count",
+		description = "Also darken for skilling inside a player-owned house. Altars, tablets and your extra animation IDs always count",
 		section = skillingToggles,
 		position = 19
 	)
@@ -370,7 +371,7 @@ public interface DistractionReducerConfig extends Config
 	@ConfigItem(
 		keyName = "healthThreshold",
 		name = "Health threshold",
-		description = "Hitpoints that count as low. If this is not below your level, half your level is used",
+		description = "Hitpoints that count as low. If this is not below your level, three quarters of your level is used",
 		section = combatIntegration,
 		position = 5
 	)
@@ -382,7 +383,7 @@ public interface DistractionReducerConfig extends Config
 	@ConfigItem(
 		keyName = "enablePrayerOverride",
 		name = "Clear at low prayer",
-		description = "Keep the screen clear during combat at or below the prayer threshold. Ignored until you use a prayer after logging in",
+		description = "Keep the screen clear during combat at or below the prayer threshold. Ignored until you first use a prayer",
 		section = combatIntegration,
 		position = 6
 	)
@@ -394,7 +395,7 @@ public interface DistractionReducerConfig extends Config
 	@ConfigItem(
 		keyName = "prayerThreshold",
 		name = "Prayer threshold",
-		description = "Prayer points that count as low. If this is not below your level, half your level is used",
+		description = "Prayer points that count as low. If this is not below your level, three quarters of your level is used",
 		section = combatIntegration,
 		position = 7
 	)
@@ -454,7 +455,7 @@ public interface DistractionReducerConfig extends Config
 	@ConfigItem(
 		keyName = "hideOverlayForScreenshots",
 		name = "Clear for screenshots",
-		description = "Clear the screen for a moment when RuneLite takes an automatic screenshot, such as level ups, pets, collection log items and completed tasks",
+		description = "Clear the screen for a moment on level ups, pets, collection log items, completed tasks and other times RuneLite can take an automatic screenshot",
 		section = safety,
 		position = 3
 	)
@@ -555,7 +556,7 @@ public interface DistractionReducerConfig extends Config
 	@ConfigItem(
 		keyName = "blackoutHotkey",
 		name = "Blackout now",
-		description = "Darken the screen until you get a trade request, move, get hurt, open a bank or press this again",
+		description = "Darken the screen until you get a trade request, move, get hurt, open a bank or press this again. Works while paused",
 		section = hotkeys,
 		position = 1
 	)

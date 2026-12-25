@@ -22,7 +22,7 @@ class CombatDetector
 	private Set<Integer> targetIds = Set.of();
 	private List<String> targetNames = List.of();
 
-	/** Whether a prayer has been on since login. Players who never pray do not need a low prayer warning. */
+	/** Whether a prayer has been on since the plugin started. Players who never pray need no low prayer warning. */
 	private boolean usesPrayer;
 
 	@Inject
@@ -30,11 +30,6 @@ class CombatDetector
 	{
 		this.client = client;
 		this.config = config;
-	}
-
-	void reset()
-	{
-		usesPrayer = false;
 	}
 
 	void reloadConfig()
@@ -81,12 +76,18 @@ class CombatDetector
 		}
 
 		Actor target = player.getInteracting();
-		if (!(target instanceof NPC) || target.isDead())
-		{
-			return false;
-		}
+		return target instanceof NPC && isTarget((NPC) target);
+	}
 
-		NPC npc = (NPC) target;
+	/** A live monster that is not on the list. Bankers and fishing spots have no combat level. */
+	boolean isFightingOther(Player player)
+	{
+		Actor target = player.getInteracting();
+		return target instanceof NPC && !target.isDead() && target.getCombatLevel() > 0 && !isTarget((NPC) target);
+	}
+
+	private boolean isTarget(NPC npc)
+	{
 		return targetIds.contains(npc.getId()) || matchesName(npc.getName());
 	}
 
@@ -120,11 +121,11 @@ class CombatDetector
 
 	/**
 	 * A threshold at or above the player's own level would count as low even at full points, and the
-	 * blackout could never start. Half the level is used instead.
+	 * blackout could never start. Three quarters of the level is used instead.
 	 */
 	static int effectiveThreshold(int threshold, int level)
 	{
-		return threshold >= level ? level / 2 : threshold;
+		return threshold >= level ? level * 3 / 4 : threshold;
 	}
 
 	private boolean isAnyPrayerActive()

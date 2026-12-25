@@ -64,6 +64,22 @@ public class BlackoutStateTest
 	}
 
 	@Test
+	public void activationDelayWaitsOutSlowActivitiesWithALongRestoreDelay()
+	{
+		sample.activationDelay = 5;
+		sample.restoreDelay = 6;
+		for (int i = 0; i < 2; i++)
+		{
+			sample.skilling = true;
+			expect("..");
+			sample.skilling = false;
+			expect("...");
+		}
+		sample.skilling = true;
+		expect("DD");
+	}
+
+	@Test
 	public void shortActionsNeverDarkenWithActivationDelay()
 	{
 		sample.activationDelay = 5;
@@ -110,7 +126,7 @@ public class BlackoutStateTest
 		sample.skilling = true;
 		expect("D");
 		state.clearForDamage();
-		expect(".........D");
+		expect("....D");
 
 		state.clearForDamage();
 		sample.fighting = true;
@@ -121,6 +137,15 @@ public class BlackoutStateTest
 	public void unsafePlacesClearAtOnceWithoutARestoreDelay()
 	{
 		sample.skilling = true;
+		expect("D");
+		sample.skillingAllowed = false;
+		expect(".");
+	}
+
+	@Test
+	public void manualBlackoutIsClearInUnsafePlaces()
+	{
+		state.setManual(true);
 		expect("D");
 		sample.skillingAllowed = false;
 		expect(".");
@@ -144,6 +169,30 @@ public class BlackoutStateTest
 		expect("D");
 		sample.fighting = false;
 		expect("DDDDDDD..");
+	}
+
+	@Test
+	public void fightingSomethingElseEndsTheCombatBlackout()
+	{
+		sample.fighting = true;
+		expect("D");
+		sample.fighting = false;
+		sample.fightingOther = true;
+		expect(".");
+	}
+
+	@Test
+	public void manualBlackoutIgnoresEarlierDamageAndKeepsThePause()
+	{
+		state.clearForDamage();
+		state.setPaused(true);
+		state.setManual(true);
+		expect("DDD");
+		sample.moving = true;
+		expect(".");
+		sample.moving = false;
+		sample.skilling = true;
+		expect("...");
 	}
 
 	@Test

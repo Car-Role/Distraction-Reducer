@@ -9,20 +9,22 @@ package com.distractionreducer;
 final class BlackoutState
 {
 	/** Delays above this are treated as this, so a typo can never leave the screen dark for good. */
-	static final int MAX_DELAY_TICKS = 100;
+	static final int MAX_DELAY_TICKS = 500;
 
 	/** Some activities idle for a tick or two between actions. That must not restart the activation delay. */
 	private static final int ACTIVATION_GAP_TICKS = 2;
 
 	private static final int INTERFACE_CLEAR_TICKS = 3;
 	private static final int SCREENSHOT_CLEAR_TICKS = 3;
-	private static final int DAMAGE_CLEAR_TICKS = 10;
+	private static final int DAMAGE_CLEAR_TICKS = 5;
 
 	/** What the plugin saw this tick. */
 	static final class Sample
 	{
 		boolean skilling;
 		boolean fighting;
+		/** Fighting something that is not on the player's list, so the last fight is over */
+		boolean fightingOther;
 		boolean moving;
 		boolean interfaceOpen;
 		/** False where a skilling blackout is unsafe, for example in the Wilderness */
@@ -74,12 +76,21 @@ final class BlackoutState
 		updateSkilling(sample);
 		updateCombat(sample);
 
-		if (paused || interfaceClearTicks > 0 || screenshotClearTicks > 0)
+		if (interfaceClearTicks > 0 || screenshotClearTicks > 0)
 		{
 			return false;
 		}
 
-		boolean showForSkilling = (skillingHeld || manual) && sample.skillingAllowed && damageClearTicks == 0;
+		if (manual)
+		{
+			return sample.skillingAllowed;
+		}
+		if (paused)
+		{
+			return false;
+		}
+
+		boolean showForSkilling = skillingHeld && sample.skillingAllowed && damageClearTicks == 0;
 		boolean showForCombat = combatHeld && sample.combatAllowed;
 		return showForSkilling || showForCombat;
 	}
@@ -98,13 +109,13 @@ final class BlackoutState
 		}
 
 		skillingIdleTicks++;
-		if (skillingIdleTicks > ACTIVATION_GAP_TICKS)
-		{
-			skillingTicks = 0;
-		}
 		if (skillingIdleTicks >= clampDelay(sample.restoreDelay))
 		{
 			skillingHeld = false;
+			if (skillingIdleTicks > ACTIVATION_GAP_TICKS)
+			{
+				skillingTicks = 0;
+			}
 		}
 	}
 
@@ -118,7 +129,7 @@ final class BlackoutState
 		}
 
 		combatIdleTicks++;
-		if (combatIdleTicks >= clampDelay(sample.combatRestoreDelay))
+		if (sample.fightingOther || combatIdleTicks >= clampDelay(sample.combatRestoreDelay))
 		{
 			combatHeld = false;
 		}
@@ -160,6 +171,11 @@ final class BlackoutState
 		manual = false;
 	}
 
+	boolean isCombatHeld()
+	{
+		return combatHeld;
+	}
+
 	boolean isPaused()
 	{
 		return paused;
@@ -179,8 +195,14 @@ final class BlackoutState
 		return manual;
 	}
 
+	/** The player asked for this blackout, so it also shows while paused and ignores earlier damage. */
 	void setManual(boolean manual)
 	{
 		this.manual = manual;
+		if (manual)
+		{
+			screenshotClearTicks = 0;
+			damageClearTicks = 0;
+		}
 	}
 }

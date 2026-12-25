@@ -86,6 +86,14 @@ public class SkillingAnimationsTest
 			{
 				assertTrue(name, SkillingAnimations.WOODCUTTING.contains(id));
 			}
+			if (name.matches("HUMAN_HARPOON(_.*)?") && !name.contains("GAUNTLET"))
+			{
+				assertTrue(name, SkillingAnimations.FISHING.contains(id));
+			}
+			if (name.matches("PICKAXE_POWER_SWING.*"))
+			{
+				assertTrue(name, SkillingAnimations.MINING.contains(id));
+			}
 			if (name.matches("FORESTRY_2H_AXE_CHOPPING_.*"))
 			{
 				assertTrue(name, SkillingAnimations.WOODCUTTING.contains(id));

@@ -27,7 +27,7 @@ final class SkillingAnimations
 		AnimationID.HUMAN_WOODCUTTING_3A_AXE,
 		AnimationID.HUMAN_WOODCUTTING_GILDED_AXE,
 		AnimationID.HUMAN_WOODCUTTING_CRYSTAL_AXE,
-		AnimationID.HUMAN_OPENHEAVYCHEST,
+		AnimationID.HUMAN_OPENHEAVYCHEST, // Also the infernal axe (or), as in RuneLite's own woodcutting plugin
 		AnimationID.FORESTRY_2H_AXE_CHOPPING_BRONZE,
 		AnimationID.FORESTRY_2H_AXE_CHOPPING_IRON,
 		AnimationID.FORESTRY_2H_AXE_CHOPPING_STEEL,
@@ -300,8 +300,6 @@ final class SkillingAnimations
 		AnimationID.HUMAN_SMITHING_NOREPLACE,
 		AnimationID.HUMAN_SMITHING_IMCANDO_HAMMER,
 		AnimationID.BRUT_HUMAN_SMITHING_IMCANDO_HAMMER,
-		AnimationID.HUMAN_SMITHING_ENTER,
-		AnimationID.HUMAN_SMITHING_IDLE,
 		AnimationID.HUMAN_FURNACE_NOSTALL
 	);
 

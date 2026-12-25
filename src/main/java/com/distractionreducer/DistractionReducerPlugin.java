@@ -1,6 +1,7 @@
 package com.distractionreducer;
 
 import com.google.inject.Provides;
+import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
@@ -33,7 +34,7 @@ import net.runelite.client.util.HotkeyListener;
 /**
  * Feeds what happens in the game into {@link BlackoutState} and shows its answer.
  *
- * <p>Everything except the hotkey listeners runs on the client thread, and those hand over to it.
+ * <p>All state is touched on the client thread only. Hotkeys, config changes and startup hand over to it.
  */
 @PluginDescriptor(
 	name = "Distraction Reducer",
@@ -46,17 +47,25 @@ public class DistractionReducerPlugin extends Plugin
 {
 	/** While one of these is open the player is clicking around, so the screen stays clear */
 	private static final int[] CLEARING_INTERFACES = {
-		InterfaceID.BANKMAIN,
-		InterfaceID.BANK_DEPOSITBOX,
-		InterfaceID.BANKPIN_KEYPAD,
-		InterfaceID.SHARED_BANK,
-		InterfaceID.SEED_VAULT,
-		InterfaceID.GE_OFFERS,
-		InterfaceID.GE_COLLECT,
-		InterfaceID.SHOPMAIN,
-		InterfaceID.TRADEMAIN,
-		InterfaceID.TRADECONFIRM,
+		InterfaceID.Bankmain.INFINITE,
+		InterfaceID.BankDepositbox.UNIVERSE,
+		InterfaceID.BankDepositImp.UNIVERSE,
+		InterfaceID.BankpinKeypad.UNIVERSE,
+		InterfaceID.SharedBank.INFINITE,
+		InterfaceID.SeedVault.INFINITY,
+		InterfaceID.GeOffers.UNIVERSE,
+		InterfaceID.GeCollect.UNIVERSE,
+		InterfaceID.Shopmain.UNIVERSE,
+		InterfaceID.Trademain.WHOLESCREEN,
+		InterfaceID.Tradeconfirm.ROOT_RECT0,
+		InterfaceID.SailingBoatCargohold.UNIVERSE,
 	};
+
+	/** Changing one of these does not affect what counts as an activity */
+	private static final Set<String> COSMETIC_SETTINGS = Set.of(
+		"overlayColor", "showChat", "showInventory", "showOrbs", "toggleHotkey", "blackoutHotkey",
+		"hideOverlayForScreenshots", "clearOnDamage"
+	);
 
 	@Inject
 	private Client client;
@@ -143,7 +152,6 @@ public class DistractionReducerPlugin extends Plugin
 	{
 		state.reset();
 		skillingDetector.reset();
-		combatDetector.reset();
 		lastPosition = null;
 		notificationStarted = false;
 		objectboxLoaded = false;
@@ -180,7 +188,6 @@ public class DistractionReducerPlugin extends Plugin
 			say("Blackout is not available here because other players can attack you.");
 			return;
 		}
-		state.setPaused(false);
 		state.setManual(true);
 		overlay.setVisible(true);
 	}
@@ -196,6 +203,10 @@ public class DistractionReducerPlugin extends Plugin
 
 	private void say(String message)
 	{
+		if (client.getGameState() != GameState.LOGGED_IN)
+		{
+			return;
+		}
 		client.addChatMessage(ChatMessageType.CONSOLE, "", "Distraction Reducer: " + message, null);
 	}
 
@@ -210,8 +221,11 @@ public class DistractionReducerPlugin extends Plugin
 		{
 			skillingDetector.reloadConfig();
 			combatDetector.reloadConfig();
-			// Drop what the old settings were holding dark. Anything still enabled comes back next tick.
-			state.stopActivity();
+			if (!COSMETIC_SETTINGS.contains(event.getKey()))
+			{
+				// Drop what the old settings were holding dark. Anything still enabled starts again.
+				state.stopActivity();
+			}
 		});
 	}
 
@@ -251,8 +265,8 @@ public class DistractionReducerPlugin extends Plugin
 		if (config.clearOnDamage())
 		{
 			state.clearForDamage();
-			// The next tick decides again. A fight with a listed monster goes straight back to dark.
-			if (!combatDetector.isFightingTarget(client.getLocalPlayer()))
+			// Being hit is expected during a fight the player chose to look away from
+			if (!state.isCombatHeld())
 			{
 				overlay.setVisible(false);
 			}
@@ -370,6 +384,8 @@ public class DistractionReducerPlugin extends Plugin
 		}
 
 		combatDetector.onTick();
+		// If anything below fails, the screen must be left clear rather than stuck dark
+		overlay.setVisible(false);
 		overlay.setVisible(state.tick(observe(player)));
 	}
 
@@ -381,6 +397,7 @@ public class DistractionReducerPlugin extends Plugin
 		sample.skilling = skillingDetector.isSkilling(player);
 		sample.skillingAllowed = isSkillingAllowedHere();
 		sample.fighting = combatDetector.isFightingTarget(player);
+		sample.fightingOther = combatDetector.isFightingOther(player);
 		sample.combatAllowed = combatDetector.isSafeToLookAway()
 			&& (config.enableWildernessOverride() || !skillingDetector.isInPvpArea());
 		sample.activationDelay = config.activationDelay();
@@ -404,9 +421,9 @@ public class DistractionReducerPlugin extends Plugin
 
 	private boolean isClearingInterfaceOpen()
 	{
-		for (int groupId : CLEARING_INTERFACES)
+		for (int componentId : CLEARING_INTERFACES)
 		{
-			Widget root = client.getWidget(groupId, 0);
+			Widget root = client.getWidget(componentId);
 			if (root != null && !root.isHidden())
 			{
 				return true;

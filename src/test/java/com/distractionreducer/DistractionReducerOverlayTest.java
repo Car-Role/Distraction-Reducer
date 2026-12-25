@@ -78,6 +78,20 @@ public class DistractionReducerOverlayTest
 	}
 
 	@Test
+	public void inventoryAndOrbsHaveTheirOwnSwitches()
+	{
+		widget(InterfaceID.Inventory.ITEMS, new Rectangle(150, 50, 40, 40), false);
+		widget(InterfaceID.Orbs.ORB_HEALTH, new Rectangle(100, 0, 20, 20), false);
+		assertEquals(DARK, render().getRGB(160, 60));
+		assertEquals(DARK, render().getRGB(110, 10));
+		when(config.showInventory()).thenReturn(true);
+		assertEquals(CLEAR, render().getRGB(160, 60));
+		assertEquals(DARK, render().getRGB(110, 10));
+		when(config.showOrbs()).thenReturn(true);
+		assertEquals(CLEAR, render().getRGB(110, 10));
+	}
+
+	@Test
 	public void rightClickMenuStaysReadable()
 	{
 		Menu menu = mock(Menu.class);

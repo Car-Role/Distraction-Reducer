@@ -4,7 +4,10 @@ import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import java.awt.Container;
 import java.awt.event.KeyEvent;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
@@ -21,12 +24,14 @@ import net.runelite.api.Tile;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.ScriptPreFired;
+import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
@@ -43,6 +48,7 @@ import net.runelite.client.config.Keybind;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.input.KeyListener;
 import net.runelite.client.input.KeyManager;
+import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayManager;
 import org.junit.Before;
 import org.junit.Test;
@@ -50,6 +56,7 @@ import org.mockito.ArgumentCaptor;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -67,6 +74,7 @@ public class DistractionReducerPluginTest
 
 	private final Client client = mock(Client.class);
 	private final ClientThread clientThread = mock(ClientThread.class);
+	private final OverlayManager overlayManager = mock(OverlayManager.class);
 	private final KeyManager keyManager = mock(KeyManager.class);
 	private final ConfigManager configManager = mock(ConfigManager.class);
 	/** Every setting returns its real default unless a test changes it */
@@ -110,7 +118,7 @@ public class DistractionReducerPluginTest
 				bind(ClientThread.class).toInstance(clientThread);
 				bind(KeyManager.class).toInstance(keyManager);
 				bind(ConfigManager.class).toInstance(configManager);
-				bind(OverlayManager.class).toInstance(mock(OverlayManager.class));
+				bind(OverlayManager.class).toInstance(overlayManager);
 				bind(DistractionReducerConfig.class).toInstance(config);
 				bind(DistractionReducerOverlay.class).toInstance(overlay);
 			}
@@ -147,6 +155,7 @@ public class DistractionReducerPluginTest
 	{
 		ConfigChanged event = new ConfigChanged();
 		event.setGroup(DistractionReducerConfig.GROUP);
+		event.setKey("mining");
 		return event;
 	}
 
@@ -451,7 +460,7 @@ public class DistractionReducerPluginTest
 	public void bankingClears()
 	{
 		assertTrue(darkWhile(MINING));
-		when(client.getWidget(InterfaceID.BANKMAIN, 0)).thenReturn(mock(Widget.class));
+		when(client.getWidget(InterfaceID.Bankmain.INFINITE)).thenReturn(mock(Widget.class));
 		assertFalse(tick());
 	}
 
@@ -589,7 +598,304 @@ public class DistractionReducerPluginTest
 		assertFalse(ScreenshotTriggers.isLevelUpText("You can't carry any more logs."));
 		assertFalse(ScreenshotTriggers.isLevelUpText(null));
 		assertFalse(ScreenshotTriggers.isDefaultMessage("You catch a shark."));
-		assertEquals(5, CombatDetector.effectiveThreshold(30, 10));
+	}
+
+	@Test
+	public void thresholdsAreCappedForLowLevels()
+	{
+		assertEquals(7, CombatDetector.effectiveThreshold(30, 10));
 		assertEquals(30, CombatDetector.effectiveThreshold(30, 31));
+	}
+
+	/** Every switch must both work and be the only thing that controls its activity. */
+	@Test
+	public void eachSwitchControlsItsActivity()
+	{
+		varbit(VarbitID.SPELLBOOK, 2);
+		Map<Function<DistractionReducerConfig, Boolean>, int[]> switches = new HashMap<>();
+		switches.put(DistractionReducerConfig::woodcutting, new int[]{AnimationID.HUMAN_WOODCUTTING_DRAGON_AXE,
+			AnimationID.HUMAN_PICKUPTABLE_WALKMERGE_NOHELD});
+		switches.put(DistractionReducerConfig::fishing, new int[]{AnimationID.HUMAN_LOBSTER, AnimationID.HUMAN_HARPOON_CRYSTAL});
+		switches.put(DistractionReducerConfig::mining, new int[]{MINING, AnimationID.PICKAXE_POWER_SWING_DRAGON});
+		switches.put(DistractionReducerConfig::cooking, new int[]{AnimationID.HUMAN_COOKING, AnimationID.HUMAN_FIRECOOKING,
+			AnimationID.HUMAN_MAKE_WINE, AnimationID.BRUT_HUMAN_KNIFEUSE, AnimationID.INFERNALEEL_BREAK});
+		switches.put(DistractionReducerConfig::herblore, new int[]{AnimationID.HUMAN_HERBING_VIAL});
+		switches.put(DistractionReducerConfig::crafting, new int[]{AnimationID.HUMAN_GLASSBLOWING});
+		switches.put(DistractionReducerConfig::fletching, new int[]{AnimationID.HUMAN_FLETCHING});
+		switches.put(DistractionReducerConfig::smithing, new int[]{AnimationID.HUMAN_SMITHING, AnimationID.HUMAN_FURNACE});
+		switches.put(DistractionReducerConfig::firemaking, new int[]{AnimationID.FORESTRY_CAMPFIRE_BURNING_LOGS});
+		switches.put(DistractionReducerConfig::magic, new int[]{AnimationID.HUMAN_CASTCHARGEORB,
+			AnimationID.HUMAN_CASTSUPERHEATITEM, AnimationID.POH_CREATE_MAGIC_TABLET,
+			AnimationID.DREAM_PLAYER_MAKE_PLANK_SPELL});
+		switches.put(DistractionReducerConfig::stringJewelry, new int[]{AnimationID.LUNAR_HUMAN_MAGIC_SUMMON1});
+		switches.put(DistractionReducerConfig::boneOffering, new int[]{AnimationID.HUMAN_BONE_SACRIFICE,
+			AnimationID.HUMAN_PRAY_BLESSED_BONE_SHARDS_01});
+		switches.put(DistractionReducerConfig::thieving, new int[]{AnimationID.HUMAN_PICKPOCKET});
+		switches.put(DistractionReducerConfig::sailing, new int[]{AnimationID.SAILING_HUMAN_SALVAGE_HOOK_KANDARIN_1X3_IDLE01});
+		switches.put(DistractionReducerConfig::sailingSorting, new int[]{AnimationID.SAILING_HUMAN_SALVAGE_HOOK_KANDARIN_1X3_INTERACT01});
+		switches.put(DistractionReducerConfig::sailingTrawling, new int[]{AnimationID.SAILING_HUMAN_TRAWLING_NET_KANDARIN_2X5_IDLE01});
+
+		switches.forEach((setting, animations) ->
+		{
+			for (int animation : animations)
+			{
+				when(setting.apply(config)).thenReturn(true);
+				assertTrue("On: animation " + animation, darkWhile(animation));
+				when(setting.apply(config)).thenReturn(false);
+				assertFalse("Off: animation " + animation, darkWhile(animation));
+				when(setting.apply(config)).thenReturn(true);
+			}
+		});
+	}
+
+	@Test
+	public void spellsNeedTheirSpellbook()
+	{
+		when(config.stringJewelry()).thenReturn(true);
+		varbit(VarbitID.SPELLBOOK, 0);
+		assertTrue(darkWhile(AnimationID.HUMAN_CAST_ENCHANTRING));
+		assertFalse(darkWhile(AnimationID.LUNAR_HUMAN_MAGIC_SUMMON1));
+		varbit(VarbitID.SPELLBOOK, 2);
+		assertFalse(darkWhile(AnimationID.HUMAN_CAST_ENCHANTRING));
+	}
+
+	@Test
+	public void dangerousRegionsStayClear()
+	{
+		for (int region : new int[]{12132, 12126, 14160, 15698, 15700, 14162, 14164, 15186, 15188, 14674, 14676,
+			15184, 15696, 14672, 16214, 16215, 16216, 16472, 16474, 16726, 16727, 16728})
+		{
+			standAt((region >> 8) * 64 + 20, (region & 0xff) * 64 + 20);
+			tick();
+			assertFalse("Region " + region, darkWhile(MINING));
+		}
+	}
+
+	@Test
+	public void chambersOfXericIsClearInsideButNotInTheLobby()
+	{
+		varbit(VarbitID.RAIDS_CLIENT_INDUNGEON, 1);
+		assertTrue(darkWhile(MINING));
+		when(worldView.isInstance()).thenReturn(true);
+		when(worldView.getInstanceTemplateChunks()).thenReturn(new int[4][13][13]);
+		assertFalse(darkWhile(MINING));
+	}
+
+	@Test
+	public void pvpAreasOutsideTheWildernessCountToo()
+	{
+		varbit(VarbitID.PVP_AREA_CLIENT, 1);
+		assertFalse(darkWhile(MINING));
+	}
+
+	@Test
+	public void interfacesThatNeedThePlayerClear()
+	{
+		for (int component : new int[]{InterfaceID.BankDepositbox.UNIVERSE, InterfaceID.BankpinKeypad.UNIVERSE,
+			InterfaceID.SharedBank.INFINITE, InterfaceID.SeedVault.INFINITY, InterfaceID.GeOffers.UNIVERSE,
+			InterfaceID.GeCollect.UNIVERSE, InterfaceID.Shopmain.UNIVERSE, InterfaceID.Trademain.WHOLESCREEN,
+			InterfaceID.Tradeconfirm.ROOT_RECT0, InterfaceID.SailingBoatCargohold.UNIVERSE,
+			InterfaceID.BankDepositImp.UNIVERSE})
+		{
+			state(GameState.HOPPING);
+			animate(MINING);
+			assertTrue(tick());
+			when(client.getWidget(component)).thenReturn(mock(Widget.class));
+			assertFalse("Component " + component, tick());
+			when(client.getWidget(component)).thenReturn(null);
+		}
+	}
+
+	@Test
+	public void screenshotWindowsAndSwitch()
+	{
+		for (int group : new int[]{InterfaceID.LEVELUP_DISPLAY, InterfaceID.QUESTSCROLL, InterfaceID.TRAIL_REWARDSCREEN})
+		{
+			state(GameState.HOPPING);
+			assertTrue(darkWhile(MINING));
+			loadWidget(group);
+			assertFalse(overlay.isVisible());
+		}
+
+		state(GameState.HOPPING);
+		assertTrue(darkWhile(MINING));
+		Widget text = mock(Widget.class);
+		when(text.getText()).thenReturn("Your Hunter level is now 50.");
+		when(client.getWidget(InterfaceID.Objectbox.TEXT)).thenReturn(text);
+		loadWidget(InterfaceID.OBJECTBOX);
+		assertFalse(tick());
+
+		when(config.hideOverlayForScreenshots()).thenReturn(false);
+		state(GameState.HOPPING);
+		assertTrue(darkWhile(MINING));
+		loadWidget(InterfaceID.LEVELUP_DISPLAY);
+		assertTrue(overlay.isVisible());
+	}
+
+	private void loadWidget(int group)
+	{
+		WidgetLoaded event = new WidgetLoaded();
+		event.setGroupId(group);
+		plugin.onWidgetLoaded(event);
+	}
+
+	@Test
+	public void screenshotMessages()
+	{
+		assertTrue(ScreenshotTriggers.isDefaultMessage("You have a funny feeling like you're being followed."));
+		assertTrue(ScreenshotTriggers.isDefaultMessage("New item added to your collection log: Heron"));
+		assertTrue(ScreenshotTriggers.isDefaultMessage("Congratulations, you've completed a hard combat task: <col=06600c>Whack-a-Mole</col>"));
+		assertTrue(ScreenshotTriggers.isPopupTitle("Collection log"));
+		assertTrue(ScreenshotTriggers.isPopupTitle("League Task Complete!"));
+		assertFalse(ScreenshotTriggers.isPopupTitle("Notice board"));
+		when(configManager.getConfiguration("screenshot", "boss")).thenReturn("true");
+		assertTrue(new ScreenshotTriggers(configManager).matchesMessage("Your Zulrah kill count is: <col=ff0000>12</col>."));
+	}
+
+	@Test
+	public void combatSettingsAreRespected()
+	{
+		fight("Gemstone Crab");
+		when(config.enableCombatBlackout()).thenReturn(false);
+		assertFalse(tick());
+		when(config.enableCombatBlackout()).thenReturn(true);
+		assertTrue(tick());
+
+		when(client.getVarpValue(VarPlayerID.PRAYER0)).thenReturn(1);
+		when(client.getBoostedSkillLevel(Skill.HITPOINTS)).thenReturn(5);
+		when(client.getBoostedSkillLevel(Skill.PRAYER)).thenReturn(5);
+		assertFalse(tick());
+		when(config.enableHealthOverride()).thenReturn(false);
+		assertFalse(tick());
+		when(config.enablePrayerOverride()).thenReturn(false);
+		assertTrue(tick());
+
+		when(config.requireActivePrayer()).thenReturn(true);
+		assertTrue(tick());
+		when(client.getVarpValue(VarPlayerID.PRAYER0)).thenReturn(0);
+		assertFalse(tick());
+	}
+
+	@Test
+	public void delaysComeFromTheSettings()
+	{
+		when(config.restoreDelay()).thenReturn(1);
+		assertTrue(darkWhile(MINING));
+		animate(-1);
+		assertFalse(tick());
+
+		when(config.combatRestoreDelay()).thenReturn(2);
+		fight("Gemstone Crab");
+		assertTrue(tick());
+		when(player.getInteracting()).thenReturn(null);
+		assertTrue(tick());
+		assertFalse(tick());
+	}
+
+	@Test
+	public void switchingTargetToAnUnlistedMonsterClears()
+	{
+		fight("Gemstone Crab");
+		assertTrue(tick());
+		NPC other = fight("Abyssal demon");
+		assertTrue("Talking to someone harmless is not a new fight", tick());
+		when(other.getCombatLevel()).thenReturn(124);
+		assertFalse(tick());
+	}
+
+	@Test
+	public void damageSwitchIsRespected()
+	{
+		when(config.clearOnDamage()).thenReturn(false);
+		assertTrue(darkWhile(MINING));
+		hit(HitsplatID.DAMAGE_ME, 5);
+		assertTrue(tick());
+	}
+
+	@Test
+	public void dyingLoggingOutAndMissingPlayerClear()
+	{
+		assertTrue(darkWhile(MINING));
+		plugin.onActorDeath(new ActorDeath(player));
+		assertFalse(overlay.isVisible());
+
+		for (GameState gameState : new GameState[]{GameState.LOGIN_SCREEN, GameState.CONNECTION_LOST})
+		{
+			assertTrue(darkWhile(MINING));
+			state(gameState);
+			assertFalse(overlay.isVisible());
+		}
+
+		assertTrue(darkWhile(MINING));
+		when(client.getLocalPlayer()).thenReturn(null);
+		assertFalse(tick());
+	}
+
+	@Test
+	public void aFailureLeavesTheScreenClear()
+	{
+		assertTrue(darkWhile(MINING));
+		when(player.getAnimation()).thenThrow(new IllegalStateException());
+		assertThrows(IllegalStateException.class, this::tick);
+		assertFalse(overlay.isVisible());
+	}
+
+	@Test
+	public void changingTheColorDoesNotInterrupt()
+	{
+		when(config.activationDelay()).thenReturn(3);
+		animate(MINING);
+		tick();
+		tick();
+		assertTrue(tick());
+		ConfigChanged event = configEvent();
+		event.setKey("overlayColor");
+		plugin.onConfigChanged(event);
+		assertTrue(tick());
+	}
+
+	@Test
+	public void maniacalMonkeyTrapsDarken()
+	{
+		GameObject trap = mock(GameObject.class);
+		Tile tile = mock(Tile.class);
+		when(tile.getGameObjects()).thenReturn(new GameObject[]{trap});
+		Tile[][][] tiles = new Tile[4][104][104];
+		tiles[0][52][50] = tile;
+		Scene scene = mock(Scene.class);
+		when(scene.getTiles()).thenReturn(tiles);
+		when(worldView.getScene()).thenReturn(scene);
+
+		when(trap.getId()).thenReturn(ObjectID.HUNTING_MONKEYTRAP_UNSET);
+		standAt((11662 >> 8) * 64 + 20, (11662 & 0xff) * 64 + 20);
+		tick();
+		assertFalse(tick());
+		when(trap.getId()).thenReturn(ObjectID.HUNTING_MONKEYTRAP_SET);
+		assertTrue(tick());
+	}
+
+	@Test
+	public void leavingAHouseIsNoticedAfterLoading()
+	{
+		Scene empty = mock(Scene.class);
+		when(empty.getTiles()).thenReturn(new Tile[4][104][104]);
+		when(worldView.isInstance()).thenReturn(true);
+		when(worldView.getScene()).thenReturn(empty);
+		when(worldView.getInstanceTemplateChunks()).thenReturn(new int[4][13][13]);
+		assertTrue(darkWhile(MINING));
+		tick();
+		state(GameState.LOADING);
+		tick();
+		verify(worldView, times(2)).getScene();
+	}
+
+	@Test
+	public void addsAndRemovesItselfFromRuneLite()
+	{
+		verify(overlayManager).add(overlay);
+		plugin.shutDown();
+		verify(overlayManager).remove(overlay);
+		verify(keyManager, times(2)).unregisterKeyListener(any());
+		assertEquals(OverlayLayer.ALWAYS_ON_TOP, overlay.getLayer());
 	}
 }

@@ -1,6 +1,7 @@
 package com.distractionreducer;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import javax.inject.Inject;
@@ -66,8 +67,8 @@ class SkillingDetector
 	);
 
 	/** Clicks that play a generic pick-up animation once, without skilling */
-	private static final Set<String> ONE_OFF_OPTIONS = Set.of(
-		"take", "bury", "scatter", "search", "open", "build", "pick-up"
+	private static final List<String> ONE_OFF_OPTIONS = List.of(
+		"take", "loot", "pick", "bury", "scatter", "search", "open", "build"
 	);
 
 	private final Client client;
@@ -163,9 +164,10 @@ class SkillingDetector
 			return false;
 		}
 
-		// Tablets can only be made in a house, so the house setting must not block them
+		// Tablets can only be made in a house, and extra ids were chosen on purpose
 		return config.enableInPOH()
 			|| SkillingAnimations.MAGIC_TABLETS.contains(animation)
+			|| extraAnimations.contains(animation)
 			|| !isInHouse(player);
 	}
 
@@ -183,14 +185,14 @@ class SkillingDetector
 		{
 			return true;
 		}
-		if (SkillingAnimations.GENERIC_PICKUP.contains(animation) && ONE_OFF_OPTIONS.contains(lastClickedOption))
+		if (SkillingAnimations.GENERIC_PICKUP.contains(animation) && ONE_OFF_OPTIONS.stream().anyMatch(lastClickedOption::startsWith))
 		{
 			return false;
 		}
 
 		return config.woodcutting() && SkillingAnimations.WOODCUTTING.contains(animation)
 			|| config.fishing() && SkillingAnimations.FISHING.contains(animation)
-			|| (config.fishing() || config.cooking()) && SkillingAnimations.FISH_CUTTING.contains(animation)
+			|| config.cooking() && SkillingAnimations.FISH_CUTTING.contains(animation)
 			|| config.mining() && SkillingAnimations.MINING.contains(animation)
 			|| config.cooking() && SkillingAnimations.COOKING.contains(animation)
 			|| config.herblore() && SkillingAnimations.HERBLORE.contains(animation)
@@ -235,6 +237,7 @@ class SkillingDetector
 		switch (animation)
 		{
 			case AnimationID.HUMAN_CASTCHARGEORB:
+			case AnimationID.HUMAN_CASTSUPERHEATITEM:
 				return true;
 			case AnimationID.DREAM_PLAYER_MAKE_PLANK_SPELL:
 				return config.plankMakeSpell();
