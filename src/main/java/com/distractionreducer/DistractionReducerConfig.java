@@ -18,50 +18,71 @@ public interface DistractionReducerConfig extends Config
 
 	@ConfigSection(
 		name = "Skilling",
-		description = "Choose which activities darken the screen",
+		description = "Choose which skills darken the screen",
 		position = 0
 	)
-	String skillingToggles = "skillingToggles";
+	String skilling = "skilling";
+
+	@ConfigSection(
+		name = "Agility",
+		description = "Choose which agility courses darken the screen. Other courses and shortcuts never count",
+		position = 1,
+		closedByDefault = true
+	)
+	String agility = "agility";
+
+	@ConfigSection(
+		name = "Sailing",
+		description = "Choose which sailing activities darken the screen",
+		position = 2,
+		closedByDefault = true
+	)
+	String sailingActivities = "sailingActivities";
 
 	@ConfigSection(
 		name = "Combat",
 		description = "Darken the screen while fighting monsters you choose",
-		position = 1
-	)
-	String combatIntegration = "combatIntegration";
-
-	@ConfigSection(
-		name = "Safety",
-		description = "When the screen clears so you can react",
-		position = 2
-	)
-	String safety = "safety";
-
-	@ConfigSection(
-		name = "Appearance",
-		description = "Color of the blackout and what stays visible",
 		position = 3
 	)
-	String overlaySettings = "overlaySettings";
+	String combat = "combat";
 
 	@ConfigSection(
-		name = "Timing",
-		description = "How quickly the screen darkens and clears",
-		position = 4
+		name = "Stay clear when",
+		description = "What keeps the screen clear so you can react",
+		position = 4,
+		closedByDefault = true
 	)
-	String timing = "timing";
+	String stayClear = "stayClear";
+
+	@ConfigSection(
+		name = "Where it works",
+		description = "Places where the screen stays clear unless you allow it",
+		position = 5,
+		closedByDefault = true
+	)
+	String places = "places";
+
+	@ConfigSection(
+		name = "Look and timing",
+		description = "Color of the blackout, what stays visible, and how quickly it darkens and clears for skilling",
+		position = 6,
+		closedByDefault = true
+	)
+	String lookAndTiming = "lookAndTiming";
 
 	@ConfigSection(
 		name = "Hotkeys",
 		description = "Control the blackout from the keyboard",
-		position = 5
+		position = 7,
+		closedByDefault = true
 	)
 	String hotkeys = "hotkeys";
 
 	@ConfigSection(
 		name = "Advanced",
 		description = "Fix missing or unwanted activities yourself",
-		position = 6
+		position = 8,
+		closedByDefault = true
 	)
 	String advanced = "advanced";
 
@@ -69,7 +90,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "woodcutting",
 		name = "Woodcutting",
 		description = "Darken while chopping trees or collecting bloodwood sap",
-		section = skillingToggles,
+		section = skilling,
 		position = 0
 	)
 	default boolean woodcutting()
@@ -81,7 +102,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "fishing",
 		name = "Fishing",
 		description = "Darken while fishing",
-		section = skillingToggles,
+		section = skilling,
 		position = 1
 	)
 	default boolean fishing()
@@ -93,7 +114,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "mining",
 		name = "Mining",
 		description = "Darken while mining",
-		section = skillingToggles,
+		section = skilling,
 		position = 2
 	)
 	default boolean mining()
@@ -105,7 +126,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "cooking",
 		name = "Cooking",
 		description = "Darken while cooking, making wine or cutting up fish",
-		section = skillingToggles,
+		section = skilling,
 		position = 3
 	)
 	default boolean cooking()
@@ -117,7 +138,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "herblore",
 		name = "Herblore",
 		description = "Darken while making potions or tar, or grinding ingredients",
-		section = skillingToggles,
+		section = skilling,
 		position = 4
 	)
 	default boolean herblore()
@@ -129,7 +150,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "crafting",
 		name = "Crafting",
 		description = "Darken while crafting, including gems, glass, spinning, golems and dark essence",
-		section = skillingToggles,
+		section = skilling,
 		position = 5
 	)
 	default boolean crafting()
@@ -141,7 +162,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "fletching",
 		name = "Fletching",
 		description = "Darken while fletching, including arrows, bolts, darts and crossbows",
-		section = skillingToggles,
+		section = skilling,
 		position = 6
 	)
 	default boolean fletching()
@@ -153,7 +174,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "smithing",
 		name = "Smithing",
 		description = "Darken while smithing, smelting or casting cannonballs",
-		section = skillingToggles,
+		section = skilling,
 		position = 7
 	)
 	default boolean smithing()
@@ -165,7 +186,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "firemaking",
 		name = "Firemaking",
 		description = "Darken while adding logs to a fire",
-		section = skillingToggles,
+		section = skilling,
 		position = 8
 	)
 	default boolean firemaking()
@@ -177,7 +198,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "magic",
 		name = "Magic",
 		description = "Darken while enchanting, charging orbs, superheating or making tablets, and for the spells switched on below",
-		section = skillingToggles,
+		section = skilling,
 		position = 9
 	)
 	default boolean magic()
@@ -190,7 +211,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "plankMakeSpell",
 		name = "- Plank Make",
 		description = "Include the Plank Make spell. Needs Magic to be on",
-		section = skillingToggles,
+		section = skilling,
 		position = 10
 	)
 	default boolean plankMakeSpell()
@@ -202,7 +223,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "stringJewelry",
 		name = "- String Jewellery",
 		description = "Include the String Jewellery spell. Needs Magic to be on",
-		section = skillingToggles,
+		section = skilling,
 		position = 11
 	)
 	default boolean stringJewelry()
@@ -214,7 +235,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "bakePie",
 		name = "- Bake Pie",
 		description = "Include the Bake Pie spell. Needs Magic to be on",
-		section = skillingToggles,
+		section = skilling,
 		position = 12
 	)
 	default boolean bakePie()
@@ -226,7 +247,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "boneOffering",
 		name = "Prayer",
 		description = "Darken while offering bones at an altar, including in a house, or using blessed bone shards. Never in the Wilderness",
-		section = skillingToggles,
+		section = skilling,
 		position = 13
 	)
 	default boolean boneOffering()
@@ -238,7 +259,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "thieving",
 		name = "Thieving",
 		description = "Darken while pickpocketing, stealing from stalls or searching Varlamore houses",
-		section = skillingToggles,
+		section = skilling,
 		position = 14
 	)
 	default boolean thieving()
@@ -250,7 +271,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "hunterManiacalMonkeys",
 		name = "Hunter (Maniacal Monkeys)",
 		description = "Darken while trapping maniacal monkeys",
-		section = skillingToggles,
+		section = skilling,
 		position = 15
 	)
 	default boolean hunterManiacalMonkeys()
@@ -259,11 +280,35 @@ public interface DistractionReducerConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "agilityPrisonOfRaeun",
+		name = "Prison of R\u00e6un",
+		description = "Darken while your character crosses this course alone, mostly on the slow route. Clears just before you need to click. Other courses and shortcuts never count",
+		section = agility,
+		position = 0
+	)
+	default boolean agilityPrisonOfRaeun()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "agilityColossalWyrm",
+		name = "Colossal Wyrm",
+		description = "Darken while your character crosses this course alone, on the basic and advanced routes. Clears just before you need to click. Other courses and shortcuts never count",
+		section = agility,
+		position = 1
+	)
+	default boolean agilityColossalWyrm()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "sailing",
-		name = "Sailing (Salvaging)",
+		name = "Salvaging",
 		description = "Darken while salvaging shipwrecks",
-		section = skillingToggles,
-		position = 16
+		section = sailingActivities,
+		position = 0
 	)
 	default boolean sailing()
 	{
@@ -272,10 +317,10 @@ public interface DistractionReducerConfig extends Config
 
 	@ConfigItem(
 		keyName = "sailingSorting",
-		name = "Sailing (Sorting Salvage)",
+		name = "Sorting salvage",
 		description = "Darken while sorting salvage",
-		section = skillingToggles,
-		position = 17
+		section = sailingActivities,
+		position = 1
 	)
 	default boolean sailingSorting()
 	{
@@ -284,24 +329,12 @@ public interface DistractionReducerConfig extends Config
 
 	@ConfigItem(
 		keyName = "sailingTrawling",
-		name = "Sailing (Trawling)",
+		name = "Trawling",
 		description = "Darken while working a trawling net. You will not see when the net depth needs changing",
-		section = skillingToggles,
-		position = 18
+		section = sailingActivities,
+		position = 2
 	)
 	default boolean sailingTrawling()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "enableInPOH",
-		name = "Skill in houses",
-		description = "Also darken for skilling inside a player-owned house. Altars, tablets and your extra animation IDs always count",
-		section = skillingToggles,
-		position = 19
-	)
-	default boolean enableInPOH()
 	{
 		return false;
 	}
@@ -310,7 +343,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "enableCombatBlackout",
 		name = "Enable combat blackout",
 		description = "Darken the screen while fighting the monsters below",
-		section = combatIntegration,
+		section = combat,
 		position = 0
 	)
 	default boolean enableCombatBlackout()
@@ -322,7 +355,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "monsterNames",
 		name = "Monster names",
 		description = "Names separated by commas. Use * for any text, for example Vyrewatch*",
-		section = combatIntegration,
+		section = combat,
 		position = 1
 	)
 	default String monsterNames()
@@ -334,7 +367,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "monsterIds",
 		name = "Monster IDs",
 		description = "NPC IDs separated by commas, for monsters that share a name with others",
-		section = combatIntegration,
+		section = combat,
 		position = 2
 	)
 	default String monsterIds()
@@ -348,7 +381,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "combatRestoreDelay",
 		name = "Combat restore delay",
 		description = "How long after your last target the screen clears",
-		section = combatIntegration,
+		section = combat,
 		position = 3
 	)
 	default int combatRestoreDelay()
@@ -357,11 +390,23 @@ public interface DistractionReducerConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "clearOnDamage",
+		name = "Hurt",
+		description = "Clear the screen for a few seconds when you or your boat are attacked. Does not apply at Wintertodt, to pickpocketing, or while fighting a monster from your list",
+		section = stayClear,
+		position = 0
+	)
+	default boolean clearOnDamage()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "enableHealthOverride",
-		name = "Clear at low health",
+		name = "Low health in combat",
 		description = "Keep the screen clear during combat at or below the health threshold",
-		section = combatIntegration,
-		position = 4
+		section = stayClear,
+		position = 1
 	)
 	default boolean enableHealthOverride()
 	{
@@ -372,8 +417,8 @@ public interface DistractionReducerConfig extends Config
 		keyName = "healthThreshold",
 		name = "Health threshold",
 		description = "Hitpoints that count as low. If this is not below your level, three quarters of your level is used",
-		section = combatIntegration,
-		position = 5
+		section = stayClear,
+		position = 2
 	)
 	default int healthThreshold()
 	{
@@ -382,10 +427,10 @@ public interface DistractionReducerConfig extends Config
 
 	@ConfigItem(
 		keyName = "enablePrayerOverride",
-		name = "Clear at low prayer",
+		name = "Low prayer in combat",
 		description = "Keep the screen clear during combat at or below the prayer threshold. Turn this off if you never use prayer",
-		section = combatIntegration,
-		position = 6
+		section = stayClear,
+		position = 3
 	)
 	default boolean enablePrayerOverride()
 	{
@@ -396,8 +441,8 @@ public interface DistractionReducerConfig extends Config
 		keyName = "prayerThreshold",
 		name = "Prayer threshold",
 		description = "Prayer points that count as low. If this is not below your level, three quarters of your level is used",
-		section = combatIntegration,
-		position = 7
+		section = stayClear,
+		position = 4
 	)
 	default int prayerThreshold()
 	{
@@ -406,10 +451,10 @@ public interface DistractionReducerConfig extends Config
 
 	@ConfigItem(
 		keyName = "requireActivePrayer",
-		name = "Require an active prayer",
+		name = "No active prayer in combat",
 		description = "Keep the screen clear during combat while no prayer is on, for example after your prayer ran out",
-		section = combatIntegration,
-		position = 8
+		section = stayClear,
+		position = 5
 	)
 	default boolean requireActivePrayer()
 	{
@@ -417,22 +462,34 @@ public interface DistractionReducerConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "clearOnDamage",
-		name = "Clear when hurt",
-		description = "Clear the screen for a few seconds when you or your boat are attacked. Does not apply at Wintertodt, to pickpocketing, or while fighting a monster from your list",
-		section = safety,
-		position = 0
+		keyName = "hideOverlayForScreenshots",
+		name = "Taking screenshots",
+		description = "Clear the screen for a moment on level ups, pets, collection log items, completed tasks and other times RuneLite can take an automatic screenshot",
+		section = stayClear,
+		position = 6
 	)
-	default boolean clearOnDamage()
+	default boolean hideOverlayForScreenshots()
 	{
 		return true;
 	}
 
 	@ConfigItem(
+		keyName = "enableInPOH",
+		name = "Skilling in houses",
+		description = "Also darken for skilling inside a player-owned house. Altars, tablets and your extra animation IDs always count",
+		section = places,
+		position = 0
+	)
+	default boolean enableInPOH()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "skillingInWilderness",
-		name = "Skill in PvP areas",
+		name = "Skilling in PvP areas",
 		description = "Darken for skilling in the Wilderness and other places where players can attack you",
-		section = safety,
+		section = places,
 		position = 1
 	)
 	default boolean skillingInWilderness()
@@ -442,9 +499,9 @@ public interface DistractionReducerConfig extends Config
 
 	@ConfigItem(
 		keyName = "enableWildernessOverride",
-		name = "Fight in PvP areas",
+		name = "Combat in PvP areas",
 		description = "Darken for combat in the Wilderness and other places where players can attack you",
-		section = safety,
+		section = places,
 		position = 2
 	)
 	default boolean enableWildernessOverride()
@@ -452,24 +509,12 @@ public interface DistractionReducerConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(
-		keyName = "hideOverlayForScreenshots",
-		name = "Clear for screenshots",
-		description = "Clear the screen for a moment on level ups, pets, collection log items, completed tasks and other times RuneLite can take an automatic screenshot",
-		section = safety,
-		position = 3
-	)
-	default boolean hideOverlayForScreenshots()
-	{
-		return true;
-	}
-
 	@Alpha
 	@ConfigItem(
 		keyName = "overlayColor",
 		name = "Color",
 		description = "Color and opacity of the blackout",
-		section = overlaySettings,
+		section = lookAndTiming,
 		position = 0
 	)
 	default Color overlayColor()
@@ -481,7 +526,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "showChat",
 		name = "Show chat",
 		description = "Leave the chatbox uncovered",
-		section = overlaySettings,
+		section = lookAndTiming,
 		position = 1
 	)
 	default boolean showChat()
@@ -493,7 +538,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "showInventory",
 		name = "Show inventory",
 		description = "Leave the inventory and skills tabs uncovered",
-		section = overlaySettings,
+		section = lookAndTiming,
 		position = 2
 	)
 	default boolean showInventory()
@@ -505,7 +550,7 @@ public interface DistractionReducerConfig extends Config
 		keyName = "showOrbs",
 		name = "Show orbs",
 		description = "Leave the health, prayer, run and special attack orbs uncovered",
-		section = overlaySettings,
+		section = lookAndTiming,
 		position = 3
 	)
 	default boolean showOrbs()
@@ -516,29 +561,29 @@ public interface DistractionReducerConfig extends Config
 	@Range(max = BlackoutState.MAX_DELAY_TICKS)
 	@Units(Units.TICKS)
 	@ConfigItem(
-		keyName = "restoreDelay",
-		name = "Restore delay",
-		description = "How long after your last skilling action the screen clears. Raise this if the screen flickers",
-		section = timing,
-		position = 0
+		keyName = "activationDelay",
+		name = "Activation delay",
+		description = "How long you must be skilling before the screen darkens. Raise this to ignore short actions such as clearing a rockfall",
+		section = lookAndTiming,
+		position = 4
 	)
-	default int restoreDelay()
+	default int activationDelay()
 	{
-		return 3;
+		return 0;
 	}
 
 	@Range(max = BlackoutState.MAX_DELAY_TICKS)
 	@Units(Units.TICKS)
 	@ConfigItem(
-		keyName = "activationDelay",
-		name = "Activation delay",
-		description = "How long you must be skilling before the screen darkens. Raise this to ignore short actions such as clearing a rockfall",
-		section = timing,
-		position = 1
+		keyName = "restoreDelay",
+		name = "Restore delay",
+		description = "How long after your last skilling action the screen clears. Raise this if the screen flickers",
+		section = lookAndTiming,
+		position = 5
 	)
-	default int activationDelay()
+	default int restoreDelay()
 	{
-		return 0;
+		return 3;
 	}
 
 	@ConfigItem(

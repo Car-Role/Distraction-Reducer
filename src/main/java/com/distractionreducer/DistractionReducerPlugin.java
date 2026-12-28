@@ -91,6 +91,9 @@ public class DistractionReducerPlugin extends Plugin
 	private SkillingDetector skillingDetector;
 
 	@Inject
+	private AgilityDetector agilityDetector;
+
+	@Inject
 	private CombatDetector combatDetector;
 
 	@Inject
@@ -100,6 +103,7 @@ public class DistractionReducerPlugin extends Plugin
 
 	private WorldPoint lastPosition;
 	private int lastBoatHealth;
+	private boolean wasCrossing;
 	private boolean notificationStarted;
 	private boolean objectboxLoaded;
 
@@ -155,6 +159,8 @@ public class DistractionReducerPlugin extends Plugin
 	{
 		state.reset();
 		skillingDetector.reset();
+		agilityDetector.reset();
+		wasCrossing = false;
 		lastPosition = null;
 		lastBoatHealth = 0;
 		notificationStarted = false;
@@ -253,6 +259,7 @@ public class DistractionReducerPlugin extends Plugin
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
 		skillingDetector.onOptionClicked(event.getMenuOption());
+		agilityDetector.onClick(event.getMenuAction(), event.getId());
 	}
 
 	@Subscribe
@@ -422,14 +429,17 @@ public class DistractionReducerPlugin extends Plugin
 	private BlackoutState.Sample observe(Player player)
 	{
 		BlackoutState.Sample sample = new BlackoutState.Sample();
-		// Dying ends every activity, like moving does
-		sample.moving = hasMoved(player) || player.isDead();
+		boolean moved = hasMoved(player);
+		boolean crossing = agilityDetector.isCrossing(player.getWorldLocation(), player.getAnimation() != -1);
+		// Dying ends every activity, like moving does. So does the end of an agility stretch, which needs a click.
+		sample.moving = moved && !crossing || wasCrossing && !crossing || player.isDead();
+		wasCrossing = crossing;
 		sample.interfaceOpen = isClearingInterfaceOpen();
 		sample.skillingAllowed = isSkillingAllowedHere();
 		sample.fighting = combatDetector.isFightingTarget(player);
 		sample.fightingOther = combatDetector.isFightingOther(player);
 		// Darts and bolts can be fletched in the middle of a fight
-		sample.skilling = skillingDetector.isSkilling(player)
+		sample.skilling = crossing || skillingDetector.isSkilling(player)
 			&& !(sample.fightingOther && SkillingAnimations.FLETCHING.contains(player.getAnimation()));
 		sample.combatAllowed = combatDetector.isSafeToLookAway()
 			&& (config.enableWildernessOverride() || !skillingDetector.isInPvpArea());

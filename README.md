@@ -22,6 +22,7 @@ https://github.com/user-attachments/assets/3c1d7267-9103-41e2-9f6a-79cfa498e330
 - Thieving (pickpocketing, stalls, Varlamore houses)
 - Hunter (maniacal monkeys)
 - Sailing (salvaging, sorting salvage, trawling)
+- Agility (Prison of Ræun and Colossal Wyrm courses only, both off by default). The screen darkens on the long stretches your character crosses alone and clears just before you need to click.
 
 **Combat.** List monsters by name (`Vyrewatch*` matches every name that starts with Vyrewatch) or by ID. The screen stays clear at low health or prayer.
 
@@ -41,7 +42,7 @@ https://github.com/user-attachments/assets/3c1d7267-9103-41e2-9f6a-79cfa498e330
 3. Set an activation delay if short actions, such as clearing a rockfall, darken the screen.
 
 ## An activity is missing, or something darkens the screen that should not
-First check that the activity is switched on. Skilling inside a player-owned house is off by default: turn on *Skill in houses*.
+First check that the activity is switched on. Skilling inside a player-owned house is off by default: turn on *Skilling in houses* under Where it works.
 
 Otherwise you can fix it yourself without waiting for an update. Install the Identificator plugin from the Plugin Hub and turn on its player animation ID option. Do the activity, note the number, then add it to *Extra animation IDs* or *Ignored animation IDs* under Advanced. Please also open an issue with the ID, so that everyone gets the fix.
 
@@ -52,7 +53,7 @@ Otherwise you can fix it yourself without waiting for an update. Install the Ide
 
 ## Usage
 1. Enable the plugin in RuneLite's plugin list.
-2. Configure the settings to your preference.
+2. Choose what darkens the screen under Skilling, Agility, Sailing and Combat. The groups below them set when the screen stays clear, where the plugin works, and how it looks. Click a group to open it.
 3. Start skilling, and the overlay will automatically activate when appropriate.
 
 ## Support

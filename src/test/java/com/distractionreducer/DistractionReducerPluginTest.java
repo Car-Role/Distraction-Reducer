@@ -15,6 +15,7 @@ import net.runelite.api.GameState;
 import net.runelite.api.Hitsplat;
 import net.runelite.api.HitsplatID;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.MenuAction;
 import net.runelite.api.NPC;
 import net.runelite.api.Player;
 import net.runelite.api.Scene;
@@ -187,7 +188,249 @@ public class DistractionReducerPluginTest
 	{
 		MenuOptionClicked event = mock(MenuOptionClicked.class);
 		when(event.getMenuOption()).thenReturn(option);
+		when(event.getMenuAction()).thenReturn(MenuAction.CC_OP);
 		plugin.onMenuOptionClicked(event);
+	}
+
+	private void click(MenuAction action, int id)
+	{
+		MenuOptionClicked event = mock(MenuOptionClicked.class);
+		when(event.getMenuOption()).thenReturn("Jump-to");
+		when(event.getMenuAction()).thenReturn(action);
+		when(event.getId()).thenReturn(id);
+		plugin.onMenuOptionClicked(event);
+	}
+
+	@Test
+	public void agilityIgnoresJumpsThatNeedAClickEach()
+	{
+		when(config.agilityPrisonOfRaeun()).thenReturn(true);
+		for (int obstacle : new int[]{ObjectID.GRAVEYARD_POR_OBSTACLE_7A_FAST, ObjectID.GRAVEYARD_POR_STEPPINGSTONE_0_WEST})
+		{
+			click(MenuAction.GAME_OBJECT_FIRST_OPTION, obstacle);
+			for (int i = 0; i < 20; i++)
+			{
+				standAt(2700 + i, 10540);
+				assertFalse(tick());
+			}
+		}
+	}
+
+	/** What shortcuts, rooftop courses and the two supported courses look like: climbs, jumps, balancing and ziplines. */
+	@Test
+	public void agilityAnimationsNeverDarkenByThemselves()
+	{
+		when(config.agilityPrisonOfRaeun()).thenReturn(true);
+		when(config.agilityColossalWyrm()).thenReturn(true);
+		int[] animations = {534, 820, 827, 828, 1603, 1995, 11650, 11655, 11656, 11657, 11659, 11665, 11666, 11667,
+			15256, 15257, 15260, 15261, 15263};
+		int[][] places = {{3222, 3218}, {2729, 3488}, {2700, 10540}, {1640, 2920}};
+		for (int[] place : places)
+		{
+			for (int animation : animations)
+			{
+				state(GameState.HOPPING);
+				standAt(place[0], place[1]);
+				animate(animation);
+				for (int i = 0; i < 15; i++)
+				{
+					assertFalse("Animation " + animation, tick());
+				}
+			}
+		}
+	}
+
+	@Test
+	public void agilityIsOffByDefault()
+	{
+		click(MenuAction.GAME_OBJECT_FIRST_OPTION, ObjectID.GRAVEYARD_POR_OBSTACLE_12);
+		for (int i = 0; i < 20; i++)
+		{
+			standAt(2700 + i, 10540);
+			assertFalse(tick());
+		}
+	}
+
+	@Test
+	public void agilityWaitsAFewTicksAfterEachClick()
+	{
+		when(config.agilityPrisonOfRaeun()).thenReturn(true);
+		int x = 2700;
+		// Fast route: a click every four ticks never darkens
+		for (int i = 0; i < 5; i++)
+		{
+			click(MenuAction.GAME_OBJECT_FIRST_OPTION, ObjectID.GRAVEYARD_POR_OBSTACLE_4_PARENT);
+			for (int j = 0; j < 4; j++)
+			{
+				standAt(x++, 10540);
+				assertFalse(tick());
+			}
+		}
+		standAt(x, 10540);
+		assertTrue(tick());
+	}
+
+	@Test
+	public void agilityDarkensOnTheClickThatStartsALongStretch()
+	{
+		when(config.agilityPrisonOfRaeun()).thenReturn(true);
+		standAt(2684, 10547);
+		assertFalse(tick());
+		click(MenuAction.GAME_OBJECT_FIRST_OPTION, ObjectID.GRAVEYARD_POR_OBSTACLE_12);
+		assertTrue("Still walking to the obstacle", tick());
+		click(MenuAction.GAME_OBJECT_FIRST_OPTION, ObjectID.GRAVEYARD_POR_OBSTACLE_12);
+		assertTrue("Clicking it again changes nothing", tick());
+	}
+
+	@Test
+	public void agilityStaysDarkWhateverIsClickedOnALongStretch()
+	{
+		when(config.agilityPrisonOfRaeun()).thenReturn(true);
+		standAt(2684, 10547);
+		tick();
+		click(MenuAction.GAME_OBJECT_FIRST_OPTION, ObjectID.GRAVEYARD_POR_OBSTACLE_12);
+		assertTrue(tick());
+		standAt(2680, 10547);
+		assertTrue("Jumped on", tick());
+		click(MenuAction.CC_OP, 1);
+		assertTrue(tick());
+		click(MenuAction.WALK, 0);
+		standAt(2680, 10546);
+		assertTrue(tick());
+		click(MenuAction.GAME_OBJECT_FIRST_OPTION, ObjectID.GRAVEYARD_POR_COURSE_END);
+		assertTrue(tick());
+
+		standAt(3222, 3218);
+		assertFalse("Teleported away", tick());
+		assertFalse(tick());
+	}
+
+	@Test
+	public void agilityClearsWhenWalkingAwayBeforeTheFirstJump()
+	{
+		when(config.agilityPrisonOfRaeun()).thenReturn(true);
+		standAt(2684, 10547);
+		tick();
+		click(MenuAction.GAME_OBJECT_FIRST_OPTION, ObjectID.GRAVEYARD_POR_OBSTACLE_12);
+		assertTrue(tick());
+		click(MenuAction.WALK, 0);
+		standAt(2686, 10547);
+		assertFalse(tick());
+	}
+
+	@Test
+	public void agilityClearsJustBeforeTheLastJumpLands()
+	{
+		when(config.agilityPrisonOfRaeun()).thenReturn(true);
+		click(MenuAction.GAME_OBJECT_FIRST_OPTION, ObjectID.GRAVEYARD_POR_OBSTACLE_12);
+		standAt(2680, 10509);
+		assertTrue(tick());
+		assertTrue(tick());
+		standAt(2680, 10508);
+		assertTrue(tick());
+		assertTrue(tick());
+		assertFalse("One tick before landing", tick());
+		standAt(2682, 10507);
+		animate(AnimationID.HUMAN_YAMA_SHORTJUMP02);
+		assertFalse("Landed", tick());
+		assertFalse(tick());
+	}
+
+	@Test
+	public void agilityStaysClearForClickedPillarsAndDarkensForTheSlowWay()
+	{
+		when(config.agilityPrisonOfRaeun()).thenReturn(true);
+		animate(AnimationID.HUMAN_YAMA_SHORTJUMP02);
+		for (int x = 2733; x < 2749; x += 2)
+		{
+			click(MenuAction.GAME_OBJECT_FIRST_OPTION, ObjectID.GRAVEYARD_POR_STEPPINGSTONE_CLICK_LARGE);
+			standAt(x, 10512);
+			assertFalse(tick());
+		}
+
+		state(GameState.HOPPING);
+		click(MenuAction.GAME_OBJECT_FIRST_OPTION, ObjectID.GRAVEYARD_POR_STEPPINGSTONE_CLICK_LARGE);
+		int darkTicks = 0;
+		for (int x = 2733; x <= 2749; x += 2)
+		{
+			standAt(x, 10512);
+			for (int i = 0; i < 5; i++)
+			{
+				darkTicks += tick() ? 1 : 0;
+			}
+		}
+		// Nine pillars of five ticks, without the first four ticks and the last one
+		assertEquals(40, darkTicks);
+	}
+
+	@Test
+	public void agilityNeedsAClickOnTheCourse()
+	{
+		when(config.agilityPrisonOfRaeun()).thenReturn(true);
+		// A shortcut elsewhere with the same animation and movement
+		click(MenuAction.GAME_OBJECT_FIRST_OPTION, ObjectID.ROOFTOPS_VARROCK_LEAPDOWN);
+		animate(AnimationID.GRAVEYARD_LONG_JUMP);
+		for (int i = 0; i < 20; i++)
+		{
+			standAt(3200 + i, 3200);
+			assertFalse(tick());
+		}
+	}
+
+	@Test
+	public void agilityClearsAtOnceWhenThePlayerActsOrStops()
+	{
+		when(config.agilityPrisonOfRaeun()).thenReturn(true);
+		cross();
+		click(MenuAction.CC_OP, 1);
+		assertTrue("Opening a tab does not stop the character", tick());
+
+		cross();
+		click(MenuAction.WALK, 0);
+		for (int i = 0; i < 20; i++)
+		{
+			standAt(2708 + i, 10540);
+			assertFalse("Walked away", tick());
+		}
+
+		cross();
+		assertTrue(tick());
+		assertTrue(tick());
+		assertTrue(tick());
+		assertFalse("Stopped for the next click", tick());
+		assertFalse(tick());
+
+		cross();
+		when(player.isDead()).thenReturn(true);
+		assertFalse(tick());
+	}
+
+	@Test
+	public void agilityStretchDoesNotSurviveHopping()
+	{
+		when(config.agilityPrisonOfRaeun()).thenReturn(true);
+		cross();
+		state(GameState.HOPPING);
+		for (int i = 0; i < 20; i++)
+		{
+			standAt(3200 + i, 3200);
+			assertFalse(tick());
+		}
+	}
+
+	private void cross()
+	{
+		animate(-1);
+		// Forget the previous stretch
+		state(GameState.HOPPING);
+		click(MenuAction.GAME_OBJECT_FIRST_OPTION, ObjectID.GRAVEYARD_POR_OBSTACLE_12);
+		boolean dark = false;
+		for (int i = 0; i < 8; i++)
+		{
+			standAt(2700 + i, 10540);
+			dark = tick();
+		}
+		assertTrue(dark);
 	}
 
 	private void state(GameState gameState)
